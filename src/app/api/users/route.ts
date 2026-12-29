@@ -12,6 +12,7 @@ export async function GET() {
       id: true,
       username: true,
       fullName: true,
+      arabicName: true,
       role: true,
       createdAt: true,
     },
@@ -32,9 +33,16 @@ export async function POST(req: Request) {
         username: body.username.trim(),
         passwordHash,
         fullName: body.fullName.trim(),
+        arabicName: (body.arabicName || "").trim(),
         role: body.role,
       },
-      select: { id: true, username: true, fullName: true, role: true },
+      select: {
+        id: true,
+        username: true,
+        fullName: true,
+        arabicName: true,
+        role: true,
+      },
     });
     return NextResponse.json({ user }, { status: 201 });
   } catch {
@@ -53,12 +61,19 @@ export async function PUT(req: Request) {
     const body = await req.json();
     const updateData: {
       fullName?: string;
+      arabicName?: string;
       role?: string;
       passwordHash?: string;
-    } = {
-      fullName: body.fullName?.trim(),
-      role: body.role,
-    };
+    } = {};
+    if (typeof body.fullName === "string") {
+      updateData.fullName = body.fullName.trim();
+    }
+    if (typeof body.arabicName === "string") {
+      updateData.arabicName = body.arabicName.trim();
+    }
+    if (typeof body.role === "string") {
+      updateData.role = body.role;
+    }
     if (body.password && body.password.trim().length > 0) {
       updateData.passwordHash = await bcrypt.hash(body.password, 10);
     }
@@ -66,7 +81,13 @@ export async function PUT(req: Request) {
     const user = await prisma.user.update({
       where: { id: body.id },
       data: updateData,
-      select: { id: true, username: true, fullName: true, role: true },
+      select: {
+        id: true,
+        username: true,
+        fullName: true,
+        arabicName: true,
+        role: true,
+      },
     });
     return NextResponse.json({ user });
   } catch {

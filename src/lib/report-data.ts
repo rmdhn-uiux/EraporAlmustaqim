@@ -94,7 +94,7 @@ export async function getStudentReportData(
       include: {
         classroom: {
           include: {
-            waliKelas: { select: { fullName: true } },
+            waliKelas: { select: { fullName: true, arabicName: true } },
             subjects: { orderBy: { orderIndex: "asc" } },
             oralComponents: {
               orderBy: [{ groupOrder: "asc" }, { orderIndex: "asc" }],
@@ -210,7 +210,10 @@ export async function getStudentReportData(
       fullNameLatin: student.fullNameLatin,
       fullNameArabic: student.fullNameArabic,
       guardianName: student.guardianName,
-      waliKelasName: student.classroom.waliKelas?.fullName ?? "",
+      waliKelasName:
+        student.classroom.waliKelas?.arabicName ||
+        student.classroom.waliKelas?.fullName ||
+        "",
       classroomName: student.classroom.name,
       classroomArabicName: student.classroom.arabicName,
     },

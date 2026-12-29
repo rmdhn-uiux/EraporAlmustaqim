@@ -19,6 +19,7 @@ interface UserOption {
   id: string;
   username: string;
   fullName: string;
+  arabicName?: string;
   role: string;
 }
 
@@ -27,7 +28,12 @@ interface Classroom {
   name: string;
   arabicName: string;
   waliKelasId: string | null;
-  waliKelas?: { id: string; fullName: string; username?: string } | null;
+  waliKelas?: {
+    id: string;
+    fullName: string;
+    arabicName?: string;
+    username?: string;
+  } | null;
   _count: { students: number; subjects: number; oralComponents: number };
 }
 
@@ -71,10 +77,13 @@ export default function ClassesPage() {
 
   const [newWali, setNewWali] = useState({
     fullName: "",
+    arabicName: "",
     username: "",
     password: "",
     classroomId: "",
   });
+
+  const [arabicDrafts, setArabicDrafts] = useState<Record<string, string>>({});
 
   const [newSubj, setNewSubj] = useState({
     nameArabic: "",
@@ -97,9 +106,16 @@ export default function ClassesPage() {
       fetch("/api/classrooms").then((r) => r.json()),
       fetch("/api/users").then((r) => r.json()),
     ]);
-    const list = cRes.classrooms || [];
+    const list: Classroom[] = cRes.classrooms || [];
     setClassrooms(list);
     setUsers(uRes.users || []);
+    const drafts: Record<string, string> = {};
+    for (const c of list) {
+      if (c.waliKelas) {
+        drafts[c.waliKelas.id] = c.waliKelas.arabicName || "";
+      }
+    }
+    setArabicDrafts(drafts);
     if (!selectedId && list.length > 0) {
       setSelectedId(list[0].id);
     }
@@ -201,6 +217,7 @@ export default function ClassesPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         fullName: newWali.fullName,
+        arabicName: newWali.arabicName,
         username: newWali.username,
         password: newWali.password,
         role: "WALI_KELAS",
@@ -227,7 +244,13 @@ export default function ClassesPage() {
     }
 
     const assigned = Boolean(newWali.classroomId);
-    setNewWali({ fullName: "", username: "", password: "", classroomId: "" });
+    setNewWali({
+      fullName: "",
+      arabicName: "",
+      username: "",
+      password: "",
+      classroomId: "",
+    });
     setPanel("none");
     notify(
       `Wali kelas "${createdUser.fullName}" berhasil dibuat${
@@ -235,6 +258,20 @@ export default function ClassesPage() {
       }`
     );
     await loadClassrooms();
+  }
+
+  async function saveWaliArabicName(userId: string, arabicName: string) {
+    const res = await fetch("/api/users", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: userId, arabicName }),
+    });
+    if (res.ok) {
+      notify("Ejaan Arab nama wali kelas berhasil disimpan.");
+      await loadClassrooms();
+    } else {
+      setErrorMsg("Gagal menyimpan nama Arab wali kelas.");
+    }
   }
 
   async function deleteClassroom(c: Classroom) {
@@ -454,19 +491,33 @@ export default function ClassesPage() {
               <X className="w-4 h-4" />
             </button>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
                 Nama Lengkap
               </label>
               <input
                 required
-                placeholder="Mis. Ustadz Ahmad"
+                placeholder="Mis. Ust. Ahmad"
                 value={newWali.fullName}
                 onChange={(e) =>
                   setNewWali({ ...newWali, fullName: e.target.value })
                 }
                 className="input-field"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Nama Arab (وليّ الفصل)
+              </label>
+              <input
+                dir="rtl"
+                placeholder="الأستاذ أحمد"
+                value={newWali.arabicName}
+                onChange={(e) =>
+                  setNewWali({ ...newWali, arabicName: e.target.value })
+                }
+                className="input-field font-arabic text-base"
               />
             </div>
             <div>
@@ -630,13 +681,15 @@ export default function ClassesPage() {
           <table className="w-full text-sm text-left">
             <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs">
               <tr>
-                <th className="px-5 py-3 font-medium">Kelas</th>
-                <th className="px-5 py-3 font-medium min-w-[260px]">
+                <th className="px-4 py-3 font-medium">Kelas</th>
+                <th className="px-4 py-3 font-medium min-w-[210px]">
                   Wali Kelas
                 </th>
-                <th className="px-4 py-3 font-medium text-right">Santri</th>
-                <th className="px-4 py-3 font-medium text-right">Kurikulum</th>
-                <th className="px-5 py-3 font-medium text-right">Aksi</th>
+                <th className="px-4 py-3 font-medium min-w-[230px]">
+                  Nama Arab Wali Kelas (وليّ الفصل)
+                </th>
+                <th className="px-3 py-3 font-medium text-right">Santri</th>
+                <th className="px-4 py-3 font-medium text-right">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -649,19 +702,19 @@ export default function ClassesPage() {
                       isSelected ? "bg-emerald-50/50" : "hover:bg-slate-50/80"
                     }`}
                   >
-                    <td className="px-5 py-3 font-medium text-slate-900 whitespace-nowrap">
+                    <td className="px-4 py-3 font-medium text-slate-900 whitespace-nowrap">
                       <span>{c.name}</span>
                       <span className="ml-2 text-xs font-arabic text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
                         {c.arabicName}
                       </span>
                     </td>
-                    <td className="px-5 py-2.5">
+                    <td className="px-4 py-2.5">
                       <select
                         aria-label={`Wali kelas ${c.name}`}
                         value={c.waliKelasId || ""}
                         disabled={savingWaliFor === c.id}
                         onChange={(e) => assignWaliKelas(c.id, e.target.value)}
-                        className={`w-full max-w-xs rounded-lg border px-2.5 py-1.5 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-[#047857]/20 ${
+                        className={`w-full max-w-[220px] rounded-lg border px-2.5 py-1.5 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20 ${
                           c.waliKelasId
                             ? "border-slate-300 text-slate-800"
                             : "border-amber-300 bg-amber-50/40 text-amber-900"
@@ -670,18 +723,47 @@ export default function ClassesPage() {
                         <option value="">Belum diatur</option>
                         {waliCandidates.map((u) => (
                           <option key={u.id} value={u.id}>
-                            {u.fullName} ({u.username})
+                            {u.fullName}
                           </option>
                         ))}
                       </select>
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums text-slate-700">
+                    <td className="px-4 py-2.5">
+                      {c.waliKelas ? (
+                        <input
+                          dir="rtl"
+                          aria-label={`Nama Arab wali kelas ${c.name}`}
+                          value={arabicDrafts[c.waliKelas.id] ?? ""}
+                          onChange={(e) =>
+                            setArabicDrafts((prev) => ({
+                              ...prev,
+                              [c.waliKelas!.id]: e.target.value,
+                            }))
+                          }
+                          onBlur={(e) => {
+                            const val = e.target.value.trim();
+                            if (val !== (c.waliKelas?.arabicName || "")) {
+                              saveWaliArabicName(c.waliKelas!.id, val);
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              (e.target as HTMLInputElement).blur();
+                            }
+                          }}
+                          placeholder="Ketik nama Arab lalu Enter..."
+                          className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-arabic text-base text-slate-900 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15"
+                        />
+                      ) : (
+                        <span className="text-xs text-slate-400">
+                          Pilih wali kelas dulu
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-3 py-3 text-right tabular-nums text-slate-700">
                       {c._count.students}
                     </td>
-                    <td className="px-4 py-3 text-right text-xs text-slate-500 whitespace-nowrap tabular-nums">
-                      {c._count.subjects} tulis, {c._count.oralComponents} lisan
-                    </td>
-                    <td className="px-5 py-3 text-right whitespace-nowrap">
+                    <td className="px-4 py-3 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
                         <a
                           href={`/api/grades/template?classroomId=${c.id}`}

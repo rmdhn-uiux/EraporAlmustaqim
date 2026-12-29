@@ -353,31 +353,32 @@ export function ReportSheetF4({ data }: ReportSheetF4Props) {
         </table>
       </div>
 
-      {/* 6. FOOTER & TANDA TANGAN */}
-      <div className="mt-3.5 text-[15.5px]">
+      {/* 6. FOOTER & 3 TANDA TANGAN (وليّ الفصل | وليّ الأمر + مدير المعهد di tengah bawah) */}
+      <div className="mt-2.5 text-[15px]">
         <div className="text-right">
           {data.setting.cityArabic} : {data.academicYear.issueDateDisplay}
         </div>
-        <div className="text-center mt-0.5">يشهد عليها :</div>
+        <div className="text-center mt-0.5">يشهد عليها:</div>
 
-        <div className="grid grid-cols-2 text-center mt-1.5">
+        <div className="grid grid-cols-2 text-center mt-1">
           <div>
-            <div className="font-bold">{data.setting.mudirLabelArabic}</div>
-            <div className="mt-12 font-bold">
-              ({" "}
-              {data.setting.mudirName ||
-                "........................................"}{" "}
-              )
+            <div className="font-bold">وليّ الفصل</div>
+            <div className="mt-10 font-bold">
+              ( {data.student.waliKelasName || "\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0"} )
             </div>
           </div>
           <div>
             <div className="font-bold">{data.setting.waliLabelArabic}</div>
-            <div className="mt-12 font-bold">
-              ({" "}
-              {data.student.waliKelasName ||
-                "........................................"}{" "}
-              )
+            <div className="mt-10 font-bold">
+              (&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)
             </div>
+          </div>
+        </div>
+
+        <div className="text-center mt-1">
+          <div className="font-bold">{data.setting.mudirLabelArabic}</div>
+          <div className="mt-10 font-bold">
+            {data.setting.mudirName || "الأستاذ رملى"}
           </div>
         </div>
       </div>

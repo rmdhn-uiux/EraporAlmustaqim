@@ -638,30 +638,30 @@ export async function generateStudentReportDocx(
     ],
   });
 
-  // 6. FOOTER & TANDA TANGAN
+  // 6. FOOTER & 3 TANDA TANGAN (وليّ الفصل | وليّ الأمر + مدير المعهد di tengah bawah)
   const datePara = arPara(
     `${data.setting.cityArabic} : ${data.academicYear.issueDateDisplay}`,
     {
       size: 20,
       align: AlignmentType.RIGHT,
-      spaceBefore: 160,
-      spaceAfter: 20,
+      spaceBefore: 120,
+      spaceAfter: 10,
     }
   );
 
-  const witnessPara = arPara("يشهد عليها :", {
+  const witnessPara = arPara("يشهد عليها:", {
     size: 20,
     align: AlignmentType.CENTER,
-    spaceBefore: 20,
-    spaceAfter: 40,
+    spaceBefore: 10,
+    spaceAfter: 30,
   });
 
-  const mudirDisplay = data.setting.mudirName
-    ? `( ${data.setting.mudirName} )`
-    : "( ........................................ )";
-  const waliDisplay = data.student.waliKelasName
+  const waliKelasDisplay = data.student.waliKelasName
     ? `( ${data.student.waliKelasName} )`
-    : "( ........................................ )";
+    : "(                              )";
+  // وليّ الأمر dikosongkan sesuai template terbaru
+  const waliAmrDisplay = "(                              )";
+  const mudirDisplay = data.setting.mudirName || "الأستاذ رملى";
 
   const signatureTable = new Table({
     visuallyRightToLeft: true,
@@ -673,9 +673,9 @@ export async function generateStudentReportDocx(
         children: [
           cell(
             [
-              arPara(data.setting.mudirLabelArabic, { bold: true, size: 21 }),
-              arPara("", { size: 20, spaceBefore: 360 }),
-              arPara(mudirDisplay, { bold: true, size: 20 }),
+              arPara("وليّ الفصل", { bold: true, size: 21 }),
+              arPara("", { size: 20, spaceBefore: 260 }),
+              arPara(waliKelasDisplay, { bold: true, size: 20 }),
             ],
             {
               width: rightHalfW,
@@ -685,8 +685,8 @@ export async function generateStudentReportDocx(
           cell(
             [
               arPara(data.setting.waliLabelArabic, { bold: true, size: 21 }),
-              arPara("", { size: 20, spaceBefore: 360 }),
-              arPara(waliDisplay, { bold: true, size: 20 }),
+              arPara("", { size: 20, spaceBefore: 260 }),
+              arPara(waliAmrDisplay, { bold: true, size: 20 }),
             ],
             {
               width: leftHalfW,
@@ -696,6 +696,22 @@ export async function generateStudentReportDocx(
         ],
       }),
     ],
+  });
+
+  const mudirTitlePara = arPara(data.setting.mudirLabelArabic, {
+    bold: true,
+    size: 21,
+    align: AlignmentType.CENTER,
+    spaceBefore: 60,
+    spaceAfter: 20,
+  });
+
+  const mudirNamePara = arPara(mudirDisplay, {
+    bold: true,
+    size: 21,
+    align: AlignmentType.CENTER,
+    spaceBefore: 260,
+    spaceAfter: 20,
   });
 
   const doc = new Document({
@@ -726,6 +742,8 @@ export async function generateStudentReportDocx(
           datePara,
           witnessPara,
           signatureTable,
+          mudirTitlePara,
+          mudirNamePara,
         ],
       },
     ],

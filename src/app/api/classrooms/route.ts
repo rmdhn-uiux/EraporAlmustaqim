@@ -54,7 +54,9 @@ export async function GET() {
   const classrooms = await prisma.classroom.findMany({
     where,
     include: {
-      waliKelas: { select: { id: true, fullName: true, username: true } },
+      waliKelas: {
+        select: { id: true, fullName: true, arabicName: true, username: true },
+      },
       _count: {
         select: { students: true, subjects: true, oralComponents: true },
       },
@@ -137,7 +139,9 @@ export async function PUT(req: Request) {
       where: { id: body.id },
       data: updateData,
       include: {
-        waliKelas: { select: { id: true, fullName: true, username: true } },
+        waliKelas: {
+        select: { id: true, fullName: true, arabicName: true, username: true },
+      },
       },
     });
     return NextResponse.json({ classroom });

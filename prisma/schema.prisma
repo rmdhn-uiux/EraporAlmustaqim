@@ -41,6 +41,7 @@ model User {
   username        String          @unique
   passwordHash    String
   fullName        String
+  arabicName      String          @default("")
   role            String          // ADMIN | WALI_KELAS | GURU_MAPEL
   createdAt       DateTime        @default(now())
   managedClasses  Classroom[]     @relation("WaliKelasRelation")
