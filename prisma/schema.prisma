@@ -1,0 +1,147 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model SchoolSetting {
+  id                Int      @id @default(1)
+  nameArabicLine1   String   @default("معهد التربية الإسلامية")
+  nameArabicLine2   String   @default("المستقيم")
+  nameLatin         String   @default("Pondok Pesantren Al Mustaqim")
+  reportTitleArabic String   @default("كشف الدرجات")
+  logoPath          String   @default("/images/logo-pondok.png")
+  cityArabic        String   @default("تحريرا بتانجيرانج الجنوبي")
+  mudirLabelArabic  String   @default("مدير المعهد")
+  mudirName         String   @default("")
+  waliLabelArabic   String   @default("وليّ الأمر")
+  digitStyle        String   @default("LATIN") // LATIN | ARABIC_EASTERN
+  calculationMode   String   @default("WRITTEN_ONLY") // WRITTEN_ONLY | INCLUDE_ORAL
+  predicatesJson    String   @default("[{\"min\":90,\"labelArabic\":\"ممتاز\",\"labelLatin\":\"Mumtaz\"},{\"min\":80,\"labelArabic\":\"جيد جداً\",\"labelLatin\":\"Jayyid Jiddan\"},{\"min\":70,\"labelArabic\":\"جيد\",\"labelLatin\":\"Jayyid\"},{\"min\":60,\"labelArabic\":\"مقبول\",\"labelLatin\":\"Maqbul\"},{\"min\":0,\"labelArabic\":\"راسب\",\"labelLatin\":\"Rasib\"}]")
+  updatedAt         DateTime @updatedAt
+}
+
+model AcademicYear {
+  id              String              @id @default(cuid())
+  yearLabel       String
+  semesterLabel   String
+  issueDateArabic String
+  isActive        Boolean             @default(false)
+  createdAt       DateTime            @default(now())
+  writtenGrades   WrittenGrade[]
+  oralGrades      OralGrade[]
+  reportMetas     StudentReportMeta[]
+}
+
+model User {
+  id              String          @id @default(cuid())
+  username        String          @unique
+  passwordHash    String
+  fullName        String
+  role            String          // ADMIN | WALI_KELAS | GURU_MAPEL
+  createdAt       DateTime        @default(now())
+  managedClasses  Classroom[]     @relation("WaliKelasRelation")
+  taughtSubjects  Subject[]       @relation("SubjectTeacher")
+  taughtOrals     OralComponent[] @relation("OralTeacher")
+}
+
+model Classroom {
+  id             String          @id @default(cuid())
+  name           String          @unique
+  arabicName     String
+  waliKelasId    String?
+  waliKelas      User?           @relation("WaliKelasRelation", fields: [waliKelasId], references: [id], onDelete: SetNull)
+  students       Student[]
+  subjects       Subject[]
+  oralComponents OralComponent[]
+  createdAt      DateTime        @default(now())
+}
+
+model Student {
+  id             String              @id @default(cuid())
+  nis            String              @unique
+  fullNameLatin  String
+  fullNameArabic String
+  gender         String              @default("L")
+  guardianName   String              @default("")
+  classroomId    String
+  classroom      Classroom           @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  isActive       Boolean             @default(true)
+  writtenGrades  WrittenGrade[]
+  oralGrades     OralGrade[]
+  reportMetas    StudentReportMeta[]
+  createdAt      DateTime            @default(now())
+}
+
+model Subject {
+  id            String         @id @default(cuid())
+  classroomId   String
+  classroom     Classroom      @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  orderIndex    Int
+  nameArabic    String
+  nameLatin     String         @default("")
+  teacherId     String?
+  teacher       User?          @relation("SubjectTeacher", fields: [teacherId], references: [id], onDelete: SetNull)
+  writtenGrades WrittenGrade[]
+}
+
+model OralComponent {
+  id              String      @id @default(cuid())
+  classroomId     String
+  classroom       Classroom   @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  groupNameArabic String
+  groupOrder      Int         @default(1)
+  nameArabic      String
+  orderIndex      Int
+  teacherId       String?
+  teacher         User?       @relation("OralTeacher", fields: [teacherId], references: [id], onDelete: SetNull)
+  oralGrades      OralGrade[]
+}
+
+model WrittenGrade {
+  id             String       @id @default(cuid())
+  studentId      String
+  student        Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subjectId      String
+  subject        Subject      @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  academicYearId String
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  score          Float?
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([studentId, subjectId, academicYearId])
+}
+
+model OralGrade {
+  id              String        @id @default(cuid())
+  studentId       String
+  student         Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  oralComponentId String
+  oralComponent   OralComponent @relation(fields: [oralComponentId], references: [id], onDelete: Cascade)
+  academicYearId  String
+  academicYear    AcademicYear  @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  scoreValue      String        @default("")
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([studentId, oralComponentId, academicYearId])
+}
+
+model StudentReportMeta {
+  id             String       @id @default(cuid())
+  studentId      String
+  student        Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  academicYearId String
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  sickDays       Int          @default(0)
+  permissionDays Int          @default(0)
+  otherDays      Int          @default(0)
+  behavior       String       @default("جيد")
+  diligence      String       @default("جيد")
+  cleanliness    String       @default("جيد")
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([studentId, academicYearId])
+}

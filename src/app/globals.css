@@ -1,0 +1,94 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased selection:bg-emerald-100 selection:text-emerald-900;
+  }
+}
+
+.font-arabic {
+  font-family: "Traditional Arabic", "Amiri", "Calibri", serif;
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 hover:border-slate-300 text-sm font-medium transition-colors duration-150 disabled:opacity-50;
+  }
+
+  .btn-ghost-danger {
+    @apply inline-flex items-center justify-center p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors duration-150;
+  }
+
+  .card {
+    @apply bg-white rounded-xl border border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.03)];
+  }
+
+  .input-field {
+    @apply w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 transition-colors duration-150;
+  }
+
+  .class-pill {
+    @apply inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors duration-150 cursor-pointer select-none whitespace-nowrap;
+  }
+
+  .class-pill-active {
+    @apply bg-emerald-700 text-white;
+  }
+
+  .class-pill-inactive {
+    @apply bg-white text-slate-600 border border-slate-200 hover:border-slate-300 hover:text-slate-900;
+  }
+}
+
+/* Presisi cetak kertas F4 / Folio (210mm x 330mm) */
+@page {
+  size: 210mm 330mm;
+  margin: 12.7mm;
+}
+
+.f4-sheet {
+  width: 210mm;
+  min-height: 330mm;
+  padding: 12.7mm;
+  background: #ffffff;
+  color: #000000;
+  box-sizing: border-box;
+  margin: 0 auto;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .f4-sheet {
+    width: 100% !important;
+    min-height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    page-break-after: always;
+    break-after: page;
+  }
+
+  .f4-sheet:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+}

@@ -1,0 +1,92 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { requireApiAuth } from "@/lib/auth";
+
+export async function GET(req: Request) {
+  const auth = await requireApiAuth();
+  if (auth.error) return auth.error;
+
+  const { searchParams } = new URL(req.url);
+  const classroomId = searchParams.get("classroomId");
+
+  const where: Record<string, unknown> = {};
+  if (classroomId) where.classroomId = classroomId;
+
+  if (auth.user.role === "WALI_KELAS") {
+    where.classroom = { waliKelasId: auth.user.id };
+  }
+
+  const students = await prisma.student.findMany({
+    where,
+    include: {
+      classroom: { select: { id: true, name: true, arabicName: true } },
+    },
+    orderBy: [{ classroom: { name: "asc" } }, { fullNameLatin: "asc" }],
+  });
+
+  return NextResponse.json({ students });
+}
+
+export async function POST(req: Request) {
+  const auth = await requireApiAuth(["ADMIN", "WALI_KELAS"]);
+  if (auth.error) return auth.error;
+
+  try {
+    const body = await req.json();
+    const student = await prisma.student.create({
+      data: {
+        nis: String(body.nis).trim(),
+        fullNameLatin: body.fullNameLatin.trim(),
+        fullNameArabic: (body.fullNameArabic || body.fullNameLatin).trim(),
+        gender: body.gender || "L",
+        guardianName: (body.guardianName || "").trim(),
+        classroomId: body.classroomId,
+      },
+    });
+    return NextResponse.json({ student }, { status: 201 });
+  } catch {
+    return NextResponse.json(
+      { error: "NIS sudah terdaftar atau data tidak valid" },
+      { status: 400 }
+    );
+  }
+}
+
+export async function PUT(req: Request) {
+  const auth = await requireApiAuth(["ADMIN", "WALI_KELAS"]);
+  if (auth.error) return auth.error;
+
+  try {
+    const body = await req.json();
+    const student = await prisma.student.update({
+      where: { id: body.id },
+      data: {
+        nis: String(body.nis).trim(),
+        fullNameLatin: body.fullNameLatin.trim(),
+        fullNameArabic: (body.fullNameArabic || body.fullNameLatin).trim(),
+        gender: body.gender || "L",
+        guardianName: (body.guardianName || "").trim(),
+        classroomId: body.classroomId,
+      },
+    });
+    return NextResponse.json({ student });
+  } catch {
+    return NextResponse.json(
+      { error: "Gagal mengubah data santri" },
+      { status: 400 }
+    );
+  }
+}
+
+export async function DELETE(req: Request) {
+  const auth = await requireApiAuth(["ADMIN", "WALI_KELAS"]);
+  if (auth.error) return auth.error;
+
+  const { searchParams } = new URL(req.url);
+  const id = searchParams.get("id");
+  if (!id) {
+    return NextResponse.json({ error: "ID wajib diisi" }, { status: 400 });
+  }
+  await prisma.student.delete({ where: { id } });
+  return NextResponse.json({ ok: true });
+}
