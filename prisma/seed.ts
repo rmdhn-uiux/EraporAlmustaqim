@@ -106,13 +106,17 @@ async function main() {
         },
       });
       await prisma.subject.createMany({
-        data: DEFAULT_D2_WRITTEN_SUBJECTS.map((s) => ({
-          classroomId: cls.id,
-          orderIndex: s.orderIndex,
-          nameArabic: s.nameArabic,
-          nameLatin: s.nameLatin,
-          teacherId: s.orderIndex === 1 ? guruUser.id : null,
-        })),
+        data: DEFAULT_D2_WRITTEN_SUBJECTS.map((s) => {
+          const isKelas3Hadits =
+            preset.name === "Kelas 3" && s.nameArabic === "الحديث";
+          return {
+            classroomId: cls.id,
+            orderIndex: s.orderIndex,
+            nameArabic: isKelas3Hadits ? "بلوغ المرام" : s.nameArabic,
+            nameLatin: isKelas3Hadits ? "Bulughul Maram" : s.nameLatin,
+            teacherId: s.orderIndex === 1 ? guruUser.id : null,
+          };
+        }),
       });
       await prisma.oralComponent.createMany({
         data: DEFAULT_D2_ORAL_COMPONENTS.map((o) => ({
