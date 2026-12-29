@@ -37,16 +37,17 @@ model AcademicYear {
 }
 
 model User {
-  id              String          @id @default(cuid())
-  username        String          @unique
-  passwordHash    String
-  fullName        String
-  arabicName      String          @default("")
-  role            String          // ADMIN | WALI_KELAS | GURU_MAPEL
-  createdAt       DateTime        @default(now())
-  managedClasses  Classroom[]     @relation("WaliKelasRelation")
-  taughtSubjects  Subject[]       @relation("SubjectTeacher")
-  taughtOrals     OralComponent[] @relation("OralTeacher")
+  id                String          @id @default(cuid())
+  username          String          @unique
+  passwordHash      String
+  passwordEncrypted String          @default("")
+  fullName          String
+  arabicName        String          @default("")
+  role              String          // ADMIN | WALI_KELAS | GURU_MAPEL
+  createdAt         DateTime        @default(now())
+  managedClasses    Classroom[]     @relation("WaliKelasRelation")
+  taughtSubjects    Subject[]       @relation("SubjectTeacher")
+  taughtOrals       OralComponent[] @relation("OralTeacher")
 }
 
 model Classroom {

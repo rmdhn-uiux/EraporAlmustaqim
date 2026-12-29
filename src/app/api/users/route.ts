@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { requireApiAuth } from "@/lib/auth";
+import { decryptPassword, encryptPassword } from "@/lib/crypto";
 
 export async function GET() {
   const auth = await requireApiAuth(["ADMIN"]);
@@ -14,11 +15,24 @@ export async function GET() {
       fullName: true,
       arabicName: true,
       role: true,
+      passwordEncrypted: true,
       createdAt: true,
     },
     orderBy: [{ role: "asc" }, { fullName: "asc" }],
   });
-  return NextResponse.json({ users });
+
+  // Hanya ADMIN TU yang dapat melihat password akun
+  return NextResponse.json({
+    users: users.map((u) => ({
+      id: u.id,
+      username: u.username,
+      fullName: u.fullName,
+      arabicName: u.arabicName,
+      role: u.role,
+      visiblePassword: decryptPassword(u.passwordEncrypted),
+      createdAt: u.createdAt,
+    })),
+  });
 }
 
 export async function POST(req: Request) {
@@ -27,11 +41,15 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
-    const passwordHash = await bcrypt.hash(body.password || "123456", 10);
+    const rawPassword = String(body.password || "123456");
+    const passwordHash = await bcrypt.hash(rawPassword, 10);
+    const passwordEncrypted = encryptPassword(rawPassword);
+
     const user = await prisma.user.create({
       data: {
         username: body.username.trim(),
         passwordHash,
+        passwordEncrypted,
         fullName: body.fullName.trim(),
         arabicName: (body.arabicName || "").trim(),
         role: body.role,
@@ -44,7 +62,10 @@ export async function POST(req: Request) {
         role: true,
       },
     });
-    return NextResponse.json({ user }, { status: 201 });
+    return NextResponse.json(
+      { user: { ...user, visiblePassword: rawPassword } },
+      { status: 201 }
+    );
   } catch {
     return NextResponse.json(
       { error: "Username sudah dipakai atau data tidak valid" },
@@ -64,6 +85,7 @@ export async function PUT(req: Request) {
       arabicName?: string;
       role?: string;
       passwordHash?: string;
+      passwordEncrypted?: string;
     } = {};
     if (typeof body.fullName === "string") {
       updateData.fullName = body.fullName.trim();
@@ -74,8 +96,10 @@ export async function PUT(req: Request) {
     if (typeof body.role === "string") {
       updateData.role = body.role;
     }
-    if (body.password && body.password.trim().length > 0) {
-      updateData.passwordHash = await bcrypt.hash(body.password, 10);
+    if (body.password && String(body.password).trim().length > 0) {
+      const rawPassword = String(body.password).trim();
+      updateData.passwordHash = await bcrypt.hash(rawPassword, 10);
+      updateData.passwordEncrypted = encryptPassword(rawPassword);
     }
 
     const user = await prisma.user.update({
@@ -87,9 +111,19 @@ export async function PUT(req: Request) {
         fullName: true,
         arabicName: true,
         role: true,
+        passwordEncrypted: true,
       },
     });
-    return NextResponse.json({ user });
+    return NextResponse.json({
+      user: {
+        id: user.id,
+        username: user.username,
+        fullName: user.fullName,
+        arabicName: user.arabicName,
+        role: user.role,
+        visiblePassword: decryptPassword(user.passwordEncrypted),
+      },
+    });
   } catch {
     return NextResponse.json(
       { error: "Gagal mengubah pengguna" },
