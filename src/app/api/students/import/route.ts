@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireApiAuth } from "@/lib/auth";
+import { assertWaliClassroomAccess, requireApiAuth } from "@/lib/auth";
 
 interface ImportRow {
   nis: string;
@@ -23,6 +23,8 @@ export async function POST(req: Request) {
     if (!body.classroomId || !Array.isArray(body.rows)) {
       return NextResponse.json({ error: "Data tidak valid" }, { status: 400 });
     }
+    const denied = await assertWaliClassroomAccess(auth.user, body.classroomId);
+    if (denied) return denied;
 
     let imported = 0;
     for (const row of body.rows) {

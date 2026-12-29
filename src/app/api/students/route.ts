@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireApiAuth } from "@/lib/auth";
+import { assertWaliClassroomAccess, requireApiAuth } from "@/lib/auth";
 
 export async function GET(req: Request) {
   const auth = await requireApiAuth();
@@ -33,6 +33,9 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
+    const denied = await assertWaliClassroomAccess(auth.user, body.classroomId);
+    if (denied) return denied;
+
     const student = await prisma.student.create({
       data: {
         nis: String(body.nis).trim(),
@@ -58,6 +61,9 @@ export async function PUT(req: Request) {
 
   try {
     const body = await req.json();
+    const denied = await assertWaliClassroomAccess(auth.user, body.classroomId);
+    if (denied) return denied;
+
     const student = await prisma.student.update({
       where: { id: body.id },
       data: {
@@ -86,6 +92,19 @@ export async function DELETE(req: Request) {
   const id = searchParams.get("id");
   if (!id) {
     return NextResponse.json({ error: "ID wajib diisi" }, { status: 400 });
+  }
+  if (auth.user.role === "WALI_KELAS") {
+    const existing = await prisma.student.findUnique({
+      where: { id },
+      select: { classroomId: true },
+    });
+    if (existing) {
+      const denied = await assertWaliClassroomAccess(
+        auth.user,
+        existing.classroomId
+      );
+      if (denied) return denied;
+    }
   }
   await prisma.student.delete({ where: { id } });
   return NextResponse.json({ ok: true });

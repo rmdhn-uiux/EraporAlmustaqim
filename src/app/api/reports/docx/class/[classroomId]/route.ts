@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import JSZip from "jszip";
-import { requireApiAuth } from "@/lib/auth";
+import { assertWaliClassroomAccess, requireApiAuth } from "@/lib/auth";
 import { getClassroomReportsData } from "@/lib/report-data";
 import { generateStudentReportDocx } from "@/lib/docx-generator";
 
@@ -12,6 +12,8 @@ export async function GET(
   if (auth.error) return auth.error;
 
   const { classroomId } = await context.params;
+  const denied = await assertWaliClassroomAccess(auth.user, classroomId);
+  if (denied) return denied;
   const { searchParams } = new URL(req.url);
   const academicYearId = searchParams.get("academicYearId") || undefined;
 

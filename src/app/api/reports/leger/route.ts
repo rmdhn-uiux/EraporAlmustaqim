@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import * as XLSX from "xlsx";
-import { requireApiAuth } from "@/lib/auth";
+import { assertWaliClassroomAccess, requireApiAuth } from "@/lib/auth";
 import { getClassroomReportsData } from "@/lib/report-data";
 
 export async function GET(req: Request) {
@@ -18,6 +18,8 @@ export async function GET(req: Request) {
       { status: 400 }
     );
   }
+  const denied = await assertWaliClassroomAccess(auth.user, classroomId);
+  if (denied) return denied;
 
   const reports = await getClassroomReportsData(classroomId, academicYearId);
 

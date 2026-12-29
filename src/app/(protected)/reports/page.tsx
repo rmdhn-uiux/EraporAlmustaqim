@@ -4,16 +4,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
-  Award,
-  BarChart3,
-  CheckCircle2,
   ClipboardEdit,
   Download,
   FileSpreadsheet,
   FileText,
   Printer,
   Search,
-  Users,
 } from "lucide-react";
 
 interface Classroom {

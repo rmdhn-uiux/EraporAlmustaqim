@@ -15,14 +15,19 @@ export async function GET(
 
   const { id } = await context.params;
 
+  const subjectWhere =
+    auth.user.role === "GURU_MAPEL" ? { teacherId: auth.user.id } : {};
+
   const classroom = await prisma.classroom.findUnique({
     where: { id },
     include: {
       subjects: {
+        where: subjectWhere,
         orderBy: { orderIndex: "asc" },
         include: { teacher: { select: { id: true, fullName: true } } },
       },
       oralComponents: {
+        where: subjectWhere,
         orderBy: [{ groupOrder: "asc" }, { orderIndex: "asc" }],
         include: { teacher: { select: { id: true, fullName: true } } },
       },

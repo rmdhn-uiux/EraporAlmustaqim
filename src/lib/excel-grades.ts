@@ -255,6 +255,7 @@ export async function generateClassGradeTemplateExcel(
 
   wsWritten.getColumn(1).width = 6;
   wsWritten.getColumn(2).width = 16;
+  wsWritten.getColumn(2).numFmt = "@";
   wsWritten.getColumn(3).width = 30;
   for (let col = 4; col <= writtenTotalCols; col++) {
     wsWritten.getColumn(col).width = 17;
@@ -361,6 +362,7 @@ export async function generateClassGradeTemplateExcel(
 
   wsOral.getColumn(1).width = 6;
   wsOral.getColumn(2).width = 16;
+  wsOral.getColumn(2).numFmt = "@";
   wsOral.getColumn(3).width = 30;
   for (let col = 4; col <= oralTotalCols; col++) {
     wsOral.getColumn(col).width = 16;
@@ -442,6 +444,7 @@ export async function generateClassGradeTemplateExcel(
 
   wsMeta.getColumn(1).width = 6;
   wsMeta.getColumn(2).width = 16;
+  wsMeta.getColumn(2).numFmt = "@";
   wsMeta.getColumn(3).width = 30;
   for (let col = 4; col <= 6; col++) wsMeta.getColumn(col).width = 16;
   for (let col = 7; col <= 9; col++) wsMeta.getColumn(col).width = 20;
@@ -582,6 +585,9 @@ export async function importClassGradesFromExcel(
   if (!year) throw new Error("Tahun ajaran aktif tidak ditemukan.");
 
   const studentByNis = new Map(classroom.students.map((s) => [s.nis.trim(), s]));
+  const studentByNisNoZero = new Map(
+    classroom.students.map((s) => [s.nis.trim().replace(/^0+/, ""), s])
+  );
   const studentByName = new Map(
     classroom.students.map((s) => [s.fullNameLatin.trim().toLowerCase(), s])
   );
@@ -617,6 +623,10 @@ export async function importClassGradesFromExcel(
 
   function findStudent(nisStr: string, nameStr: string) {
     if (nisStr && studentByNis.has(nisStr)) return studentByNis.get(nisStr)!;
+    const stripped = nisStr.replace(/^0+/, "");
+    if (stripped && studentByNisNoZero.has(stripped)) {
+      return studentByNisNoZero.get(stripped)!;
+    }
     if (nameStr && studentByName.has(nameStr.toLowerCase())) {
       return studentByName.get(nameStr.toLowerCase())!;
     }

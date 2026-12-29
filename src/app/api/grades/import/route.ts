@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireApiAuth } from "@/lib/auth";
+import { assertWaliClassroomAccess, requireApiAuth } from "@/lib/auth";
 import { importClassGradesFromExcel } from "@/lib/excel-grades";
 
 export async function POST(req: Request) {
@@ -20,6 +20,8 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
+    const denied = await assertWaliClassroomAccess(auth.user, classroomId);
+    if (denied) return denied;
 
     const buf = Buffer.from(await file.arrayBuffer());
     const summary = await importClassGradesFromExcel(
