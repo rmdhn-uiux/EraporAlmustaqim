@@ -554,7 +554,9 @@ function cellText(val: ExcelJS.CellValue): string {
 
 export interface ImportExcelSummary {
   writtenSaved: number;
+  writtenCleared: number;
   oralSaved: number;
+  oralCleared: number;
   metaSaved: number;
   matchedStudents: number;
 }
@@ -606,11 +608,13 @@ export async function importClassGradesFromExcel(
 
   const matchedStudentIds = new Set<string>();
   const writtenOps: Array<{ studentId: string; subjectId: string; score: number }> = [];
+  const writtenClearBySubject = new Map<string, string[]>();
   const oralOps: Array<{
     studentId: string;
     oralComponentId: string;
     scoreValue: string;
   }> = [];
+  const oralClearByComponent = new Map<string, string[]>();
   const metaOps: Array<{
     studentId: string;
     sickDays: number;
@@ -655,7 +659,12 @@ export async function importClassGradesFromExcel(
 
       for (const [colNum, subjectId] of colToSubject.entries()) {
         const raw = cellText(row.getCell(colNum).value);
-        if (raw === "") continue;
+        if (raw === "") {
+          const list = writtenClearBySubject.get(subjectId) ?? [];
+          list.push(st.id);
+          writtenClearBySubject.set(subjectId, list);
+          continue;
+        }
         const parsed = Number(raw.replace(",", "."));
         if (!Number.isNaN(parsed)) {
           writtenOps.push({
@@ -692,7 +701,12 @@ export async function importClassGradesFromExcel(
 
       for (const [colNum, oralComponentId] of colToOral.entries()) {
         const raw = cellText(row.getCell(colNum).value);
-        if (raw === "") continue;
+        if (raw === "") {
+          const list = oralClearByComponent.get(oralComponentId) ?? [];
+          list.push(st.id);
+          oralClearByComponent.set(oralComponentId, list);
+          continue;
+        }
         oralOps.push({
           studentId: st.id,
           oralComponentId,
@@ -808,9 +822,36 @@ export async function importClassGradesFromExcel(
     );
   }
 
+  // Hapus nilai lama untuk sel yang dikosongkan di Excel
+  let writtenCleared = 0;
+  for (const [subjectId, studentIds] of writtenClearBySubject.entries()) {
+    const res = await prisma.writtenGrade.deleteMany({
+      where: {
+        academicYearId: year.id,
+        subjectId,
+        studentId: { in: studentIds },
+      },
+    });
+    writtenCleared += res.count;
+  }
+
+  let oralCleared = 0;
+  for (const [oralComponentId, studentIds] of oralClearByComponent.entries()) {
+    const res = await prisma.oralGrade.deleteMany({
+      where: {
+        academicYearId: year.id,
+        oralComponentId,
+        studentId: { in: studentIds },
+      },
+    });
+    oralCleared += res.count;
+  }
+
   return {
     writtenSaved: writtenOps.length,
+    writtenCleared,
     oralSaved: oralOps.length,
+    oralCleared,
     metaSaved: metaOps.length,
     matchedStudents: matchedStudentIds.size,
   };

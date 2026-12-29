@@ -173,8 +173,12 @@ export default function GradesPage() {
       });
       const data = await res.json();
       if (res.ok) {
+        const clearedTotal =
+          (data.writtenCleared || 0) + (data.oralCleared || 0);
+        const clearedNote =
+          clearedTotal > 0 ? `, ${clearedTotal} nilai kosong dihapus` : "";
         setMessage(
-          `Import Excel berhasil (${data.matchedStudents} santri): ${data.writtenSaved} nilai tulis, ${data.oralSaved} nilai lisan, dan ${data.metaSaved} absensi/kepribadian tersimpan.`
+          `Import Excel berhasil (${data.matchedStudents} santri): ${data.writtenSaved} nilai tulis, ${data.oralSaved} nilai lisan, ${data.metaSaved} absensi tersimpan${clearedNote}.`
         );
         setReloadTick((t) => t + 1);
       } else {
