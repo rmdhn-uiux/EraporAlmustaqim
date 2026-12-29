@@ -16,7 +16,7 @@ export function ReportSheetF4({ data }: ReportSheetF4Props) {
   return (
     <div
       dir="rtl"
-      className="f4-sheet font-arabic shadow-lg border border-slate-200 text-black leading-snug"
+      className="f4-sheet shadow-lg border border-slate-200 text-black leading-snug"
     >
       {/* 1. KOP RAPOR */}
       <div className="grid grid-cols-2 items-center pb-2 border-b-[4px] border-double border-black">
@@ -25,32 +25,32 @@ export function ReportSheetF4({ data }: ReportSheetF4Props) {
           <img
             src={data.setting.logoPath}
             alt="Logo Pondok"
-            className="w-[68px] h-[68px] object-contain mb-1"
+            className="w-[74px] h-[74px] object-contain mb-1"
           />
-          <div className="text-[20px] font-bold leading-tight">
+          <div className="text-[22px] font-bold leading-tight">
             {data.setting.nameArabicLine1}
           </div>
-          <div className="text-[20px] font-bold leading-tight">
+          <div className="text-[22px] font-bold leading-tight">
             {data.setting.nameArabicLine2}
           </div>
         </div>
 
         {/* Kiri: Judul, Semester, Tahun Ajaran */}
         <div className="flex flex-col items-center text-center">
-          <div className="text-[32px] font-bold leading-tight">
+          <div className="text-[36px] font-bold leading-tight">
             {data.setting.reportTitleArabic}
           </div>
-          <div className="text-[19px] font-bold border-b-2 border-black px-4 pb-0.5 mt-1">
+          <div className="text-[21px] font-bold border-b-2 border-black px-4 pb-0.5 mt-1">
             {data.academicYear.semesterLabel}
           </div>
-          <div className="text-[18px] font-bold mt-1.5">
+          <div className="text-[20px] font-bold mt-1.5">
             العام الدراسي {data.academicYear.yearLabelDisplay}
           </div>
         </div>
       </div>
 
       {/* 2. IDENTITAS SANTRI */}
-      <div className="grid grid-cols-12 py-2 text-[15px] font-bold">
+      <div className="grid grid-cols-12 py-2 text-[16.5px] font-bold">
         <div className="col-span-8 flex gap-2">
           <span>الإسم الكامل :</span>
           <span>{data.student.fullNameArabic}</span>
@@ -65,27 +65,27 @@ export function ReportSheetF4({ data }: ReportSheetF4Props) {
 
       {/* 3. UJIAN LISAN (مواد الإمتحان الشفهي) */}
       <div className="border border-black">
-        <div className="bg-slate-100 text-center font-bold text-[15px] py-1 border-b border-black">
+        <div className="bg-slate-100 text-center font-bold text-[16.5px] py-1 border-b border-black">
           مواد الإمتحان الشفهي
         </div>
 
         {data.oralGroups.map((group, gIdx) => (
           <table
             key={group.groupNameArabic + gIdx}
-            className="w-full border-collapse table-fixed text-center text-[13px]"
+            className="w-full border-collapse table-fixed text-center text-[14.5px]"
           >
             <tbody>
               <tr>
                 <td
                   rowSpan={2}
-                  className="w-[15%] font-bold border-b border-l border-black py-1 px-1 text-[14px]"
+                  className="w-[15%] font-bold border-b border-l border-black py-1 px-1 text-[15.5px]"
                 >
                   {group.groupNameArabic}
                 </td>
                 {group.items.map((item) => (
                   <td
                     key={item.id}
-                    className="border-b border-l last:border-l-0 border-black py-1 px-1"
+                    className="border-b border-l last:border-l-0 border-black py-1 px-1 font-medium"
                   >
                     {item.nameArabic}
                   </td>
@@ -95,7 +95,7 @@ export function ReportSheetF4({ data }: ReportSheetF4Props) {
                 {group.items.map((item) => (
                   <td
                     key={item.id}
-                    className="border-b border-l last:border-l-0 border-black py-1 px-1 font-bold h-[24px]"
+                    className="border-b border-l last:border-l-0 border-black py-1 px-1 font-bold h-[26px]"
                   >
                     {item.scoreDisplay || "\u00A0"}
                   </td>
@@ -106,22 +106,22 @@ export function ReportSheetF4({ data }: ReportSheetF4Props) {
         ))}
 
         {/* 4. UJIAN TULIS (مواد الإمتحان التحريري) */}
-        <div className="bg-slate-100 text-center font-bold text-[15px] py-1 border-b border-black">
+        <div className="bg-slate-100 text-center font-bold text-[16.5px] py-1 border-b border-black">
           مواد الإمتحان التحريري
         </div>
 
-        <table className="w-full border-collapse table-fixed text-[12.5px]">
+        <table className="w-full border-collapse table-fixed text-[14px]">
           <thead>
             <tr className="text-center font-bold">
               <th
                 rowSpan={2}
-                className="w-[5.5%] border-b border-l border-black py-1"
+                className="w-[6%] border-b border-l border-black py-1"
               >
                 الرقم
               </th>
               <th
                 rowSpan={2}
-                className="w-[20.5%] border-b border-l border-black py-1"
+                className="w-[20%] border-b border-l border-black py-1"
               >
                 المواد الدراسية
               </th>
@@ -133,13 +133,13 @@ export function ReportSheetF4({ data }: ReportSheetF4Props) {
               </th>
               <th
                 rowSpan={2}
-                className="w-[5.5%] border-b border-l border-black py-1"
+                className="w-[6%] border-b border-l border-black py-1"
               >
                 الرقم
               </th>
               <th
                 rowSpan={2}
-                className="w-[20.5%] border-b border-l border-black py-1"
+                className="w-[20%] border-b border-l border-black py-1"
               >
                 المواد الدراسية
               </th>
@@ -165,7 +165,7 @@ export function ReportSheetF4({ data }: ReportSheetF4Props) {
               const rItem = rightItems[i];
               const lItem = i < summaryStartRow ? leftItems[i] : null;
               return (
-                <tr key={i} className="h-[24px]">
+                <tr key={i} className="h-[25px]">
                   {/* Sisi Kanan */}
                   <td className="border-b border-l border-black text-center px-1">
                     {rItem ? formatDigits(rItem.orderIndex, digitStyle) : ""}
@@ -176,7 +176,7 @@ export function ReportSheetF4({ data }: ReportSheetF4Props) {
                   <td className="border-b border-l border-black text-center font-bold px-1">
                     {rItem ? rItem.scoreDisplay : ""}
                   </td>
-                  <td className="border-b border-l border-black text-center text-[11px] px-1">
+                  <td className="border-b border-l border-black text-center text-[12.5px] leading-tight px-1">
                     {rItem ? rItem.scoreWordsArabic : ""}
                   </td>
 
@@ -194,7 +194,7 @@ export function ReportSheetF4({ data }: ReportSheetF4Props) {
                       <td className="border-b border-l border-black text-center font-bold px-1">
                         {lItem ? lItem.scoreDisplay : ""}
                       </td>
-                      <td className="border-b border-black text-center text-[11px] px-1">
+                      <td className="border-b border-black text-center text-[12.5px] leading-tight px-1">
                         {lItem ? lItem.scoreWordsArabic : ""}
                       </td>
                     </>
@@ -214,7 +214,7 @@ export function ReportSheetF4({ data }: ReportSheetF4Props) {
                           </span>
                         </div>
                       </td>
-                      <td className="border-b border-black text-center text-[10.5px] px-1">
+                      <td className="border-b border-black text-center text-[11.5px] leading-tight px-1">
                         {data.summary.totalWordsArabic}
                       </td>
                     </>
@@ -234,7 +234,7 @@ export function ReportSheetF4({ data }: ReportSheetF4Props) {
                           </span>
                         </div>
                       </td>
-                      <td className="border-b border-black text-center text-[10.5px] px-1">
+                      <td className="border-b border-black text-center text-[11.5px] leading-tight px-1">
                         {data.summary.averageWordsArabic}
                       </td>
                     </>
@@ -248,7 +248,7 @@ export function ReportSheetF4({ data }: ReportSheetF4Props) {
                       </td>
                       <td
                         colSpan={2}
-                        className="border-b border-black font-bold text-[14px] px-1.5"
+                        className="border-b border-black font-bold text-[15.5px] px-1.5"
                       >
                         <div className="flex items-center justify-between">
                           <span>:</span>
@@ -266,9 +266,9 @@ export function ReportSheetF4({ data }: ReportSheetF4Props) {
         </table>
 
         {/* 5. KEHADIRAN & KEPRIBADIAN (8 kolom sejajar dengan tabel Ujian Tulis) */}
-        <table className="w-full border-collapse table-fixed text-[13px]">
+        <table className="w-full border-collapse table-fixed text-[14.5px]">
           <tbody>
-            <tr className="h-[25px]">
+            <tr className="h-[26px]">
               <td
                 rowSpan={3}
                 className="w-[13%] border-l border-black text-center font-bold px-1"
@@ -305,7 +305,7 @@ export function ReportSheetF4({ data }: ReportSheetF4Props) {
                 {data.meta.behavior}
               </td>
             </tr>
-            <tr className="h-[25px]">
+            <tr className="h-[26px]">
               <td className="border-b border-l border-black text-center px-1.5">
                 الإستئذان
               </td>
@@ -330,7 +330,7 @@ export function ReportSheetF4({ data }: ReportSheetF4Props) {
                 {data.meta.diligence}
               </td>
             </tr>
-            <tr className="h-[25px]">
+            <tr className="h-[26px]">
               <td className="border-l border-black text-center px-1.5">الآخر</td>
               <td className="border-l border-black px-1.5">
                 <div className="flex items-center justify-between">
@@ -354,23 +354,29 @@ export function ReportSheetF4({ data }: ReportSheetF4Props) {
       </div>
 
       {/* 6. FOOTER & TANDA TANGAN */}
-      <div className="mt-4 text-[14px]">
+      <div className="mt-3.5 text-[15.5px]">
         <div className="text-right">
           {data.setting.cityArabic} : {data.academicYear.issueDateDisplay}
         </div>
-        <div className="text-center mt-1">يشهد عليها :</div>
+        <div className="text-center mt-0.5">يشهد عليها :</div>
 
-        <div className="grid grid-cols-2 text-center mt-2">
+        <div className="grid grid-cols-2 text-center mt-1.5">
           <div>
             <div className="font-bold">{data.setting.mudirLabelArabic}</div>
-            <div className="mt-14 font-bold">
-              ( {data.setting.mudirName || "........................................"} )
+            <div className="mt-12 font-bold">
+              ({" "}
+              {data.setting.mudirName ||
+                "........................................"}{" "}
+              )
             </div>
           </div>
           <div>
             <div className="font-bold">{data.setting.waliLabelArabic}</div>
-            <div className="mt-14 font-bold">
-              ( {data.student.waliKelasName || "........................................"} )
+            <div className="mt-12 font-bold">
+              ({" "}
+              {data.student.waliKelasName ||
+                "........................................"}{" "}
+              )
             </div>
           </div>
         </div>
