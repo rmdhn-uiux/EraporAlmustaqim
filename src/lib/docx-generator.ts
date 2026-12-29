@@ -460,17 +460,24 @@ export async function generateStudentReportDocx(
       rowCells.push(
         cell(
           [
-            arPara("النتائج الإجمالية :", {
+            arPara("النتائج الإجمالية", {
+              bold: true,
+              size: 18,
+              align: AlignmentType.CENTER,
+            }),
+          ],
+          { width: wNo + wSubj, columnSpan: 2 }
+        ),
+        cell(
+          [
+            arPara(`:  ${data.summary.totalDisplay}`, {
               bold: true,
               size: 18,
               align: AlignmentType.RIGHT,
             }),
           ],
-          { width: wNo + wSubj, columnSpan: 2 }
+          { width: wNum }
         ),
-        cell([arPara(data.summary.totalDisplay, { bold: true, size: 18 })], {
-          width: wNum,
-        }),
         cell([arPara(data.summary.totalWordsArabic, { size: 15 })], {
           width: wWordL,
         })
@@ -480,17 +487,24 @@ export async function generateStudentReportDocx(
       rowCells.push(
         cell(
           [
-            arPara("المعدلة لجميع النتائج :", {
+            arPara("المعدلة لجميع النتائج", {
+              bold: true,
+              size: 18,
+              align: AlignmentType.CENTER,
+            }),
+          ],
+          { width: wNo + wSubj, columnSpan: 2 }
+        ),
+        cell(
+          [
+            arPara(`:  ${data.summary.averageDisplay}`, {
               bold: true,
               size: 18,
               align: AlignmentType.RIGHT,
             }),
           ],
-          { width: wNo + wSubj, columnSpan: 2 }
+          { width: wNum }
         ),
-        cell([arPara(data.summary.averageDisplay, { bold: true, size: 18 })], {
-          width: wNum,
-        }),
         cell([arPara(data.summary.averageWordsArabic, { size: 15 })], {
           width: wWordL,
         })
@@ -500,19 +514,20 @@ export async function generateStudentReportDocx(
       rowCells.push(
         cell(
           [
-            arPara("تقدير الدرجات :", {
+            arPara("تقدير الدرجات", {
               bold: true,
               size: 18,
-              align: AlignmentType.RIGHT,
+              align: AlignmentType.CENTER,
             }),
           ],
           { width: wNo + wSubj, columnSpan: 2 }
         ),
         cell(
           [
-            arPara(data.summary.predicateArabic, {
+            arPara(`:  ${data.summary.predicateArabic}`, {
               bold: true,
               size: 20,
+              align: AlignmentType.RIGHT,
             }),
           ],
           { width: wNum + wWordL, columnSpan: 2 }
@@ -530,11 +545,13 @@ export async function generateStudentReportDocx(
     rows: writtenRows,
   });
 
-  // 5. BLOK KEHADIRAN & KEPRIBADIAN (أيام الغيابة | تقييم الشخصيّة)
-  const metaLabelW = 1350;
-  const metaKeyW = 1400;
-  const metaValWR = rightHalfW - metaLabelW - metaKeyW;
-  const metaValWL = leftHalfW - metaLabelW - metaKeyW;
+  // 5. BLOK KEHADIRAN & KEPRIBADIAN (8 kolom sejajar dengan tabel Ujian Tulis)
+  const metaLabelW = Math.floor((wNo + wSubj) / 2); // ~1366
+  const metaKeyW = wNo + wSubj - metaLabelW; // ~1367
+  const metaCol3R = Math.floor((rightHalfW - wNo - wSubj) / 2); // ~1250
+  const metaCol4R = rightHalfW - wNo - wSubj - metaCol3R; // ~1250
+  const metaCol3L = Math.floor((leftHalfW - wNo - wSubj) / 2); // ~1250
+  const metaCol4L = leftHalfW - wNo - wSubj - metaCol3L; // ~1251
 
   const metaTable = new Table({
     visuallyRightToLeft: true,
@@ -547,59 +564,74 @@ export async function generateStudentReportDocx(
             width: metaLabelW,
             rowSpan: 3,
           }),
-          cell([arPara("المرض :", { size: 18, align: AlignmentType.RIGHT })], {
-            width: metaKeyW,
-          }),
+          cell([arPara("المرض", { size: 18 })], { width: metaKeyW }),
           cell(
-            [arPara(`${data.meta.sickDaysDisplay}  أيّام`, { size: 18 })],
-            { width: metaValWR }
+            [
+              arPara(`:  ${data.meta.sickDaysDisplay}`, {
+                bold: true,
+                size: 18,
+                align: AlignmentType.RIGHT,
+              }),
+            ],
+            { width: metaCol3R }
           ),
+          cell([arPara("أيّام", { size: 18 })], { width: metaCol4R }),
           cell([arPara("تقييم الشخصيّة", { bold: true, size: 19 })], {
             width: metaLabelW,
             rowSpan: 3,
           }),
-          cell([arPara("السلوك :", { size: 18, align: AlignmentType.RIGHT })], {
-            width: metaKeyW,
+          cell([arPara("السلوك", { size: 18 })], { width: metaKeyW }),
+          cell([arPara(":", { size: 18, align: AlignmentType.RIGHT })], {
+            width: metaCol3L,
           }),
           cell([arPara(data.meta.behavior, { bold: true, size: 18 })], {
-            width: metaValWL,
+            width: metaCol4L,
           }),
         ],
       }),
       new TableRow({
         children: [
+          cell([arPara("الإستئذان", { size: 18 })], { width: metaKeyW }),
           cell(
-            [arPara("الإستئذان :", { size: 18, align: AlignmentType.RIGHT })],
-            { width: metaKeyW }
+            [
+              arPara(`:  ${data.meta.permissionDaysDisplay}`, {
+                bold: true,
+                size: 18,
+                align: AlignmentType.RIGHT,
+              }),
+            ],
+            { width: metaCol3R }
           ),
-          cell(
-            [arPara(`${data.meta.permissionDaysDisplay}  أيّام`, { size: 18 })],
-            { width: metaValWR }
-          ),
-          cell(
-            [arPara("المواظبة :", { size: 18, align: AlignmentType.RIGHT })],
-            { width: metaKeyW }
-          ),
+          cell([arPara("أيّام", { size: 18 })], { width: metaCol4R }),
+          cell([arPara("المواظبة", { size: 18 })], { width: metaKeyW }),
+          cell([arPara(":", { size: 18, align: AlignmentType.RIGHT })], {
+            width: metaCol3L,
+          }),
           cell([arPara(data.meta.diligence, { bold: true, size: 18 })], {
-            width: metaValWL,
+            width: metaCol4L,
           }),
         ],
       }),
       new TableRow({
         children: [
-          cell([arPara("الآخر :", { size: 18, align: AlignmentType.RIGHT })], {
-            width: metaKeyW,
+          cell([arPara("الآخر", { size: 18 })], { width: metaKeyW }),
+          cell(
+            [
+              arPara(`:  ${data.meta.otherDaysDisplay}`, {
+                bold: true,
+                size: 18,
+                align: AlignmentType.RIGHT,
+              }),
+            ],
+            { width: metaCol3R }
+          ),
+          cell([arPara("أيّام", { size: 18 })], { width: metaCol4R }),
+          cell([arPara("النظافة", { size: 18 })], { width: metaKeyW }),
+          cell([arPara(":", { size: 18, align: AlignmentType.RIGHT })], {
+            width: metaCol3L,
           }),
-          cell(
-            [arPara(`${data.meta.otherDaysDisplay}  أيّام`, { size: 18 })],
-            { width: metaValWR }
-          ),
-          cell(
-            [arPara("النظافة :", { size: 18, align: AlignmentType.RIGHT })],
-            { width: metaKeyW }
-          ),
           cell([arPara(data.meta.cleanliness, { bold: true, size: 18 })], {
-            width: metaValWL,
+            width: metaCol4L,
           }),
         ],
       }),

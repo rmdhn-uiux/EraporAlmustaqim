@@ -202,12 +202,17 @@ export function ReportSheetF4({ data }: ReportSheetF4Props) {
                     <>
                       <td
                         colSpan={2}
-                        className="border-b border-l border-black text-right font-bold px-1.5"
+                        className="border-b border-l border-black text-center font-bold px-1.5"
                       >
-                        النتائج الإجمالية :
+                        النتائج الإجمالية
                       </td>
-                      <td className="border-b border-l border-black text-center font-bold px-1">
-                        {data.summary.totalDisplay}
+                      <td className="border-b border-l border-black px-1.5 font-bold">
+                        <div className="flex items-center justify-between">
+                          <span>:</span>
+                          <span className="flex-1 text-center">
+                            {data.summary.totalDisplay}
+                          </span>
+                        </div>
                       </td>
                       <td className="border-b border-black text-center text-[10.5px] px-1">
                         {data.summary.totalWordsArabic}
@@ -217,12 +222,17 @@ export function ReportSheetF4({ data }: ReportSheetF4Props) {
                     <>
                       <td
                         colSpan={2}
-                        className="border-b border-l border-black text-right font-bold px-1.5"
+                        className="border-b border-l border-black text-center font-bold px-1.5"
                       >
-                        المعدلة لجميع النتائج :
+                        المعدلة لجميع النتائج
                       </td>
-                      <td className="border-b border-l border-black text-center font-bold px-1">
-                        {data.summary.averageDisplay}
+                      <td className="border-b border-l border-black px-1.5 font-bold">
+                        <div className="flex items-center justify-between">
+                          <span>:</span>
+                          <span className="flex-1 text-center">
+                            {data.summary.averageDisplay}
+                          </span>
+                        </div>
                       </td>
                       <td className="border-b border-black text-center text-[10.5px] px-1">
                         {data.summary.averageWordsArabic}
@@ -232,15 +242,20 @@ export function ReportSheetF4({ data }: ReportSheetF4Props) {
                     <>
                       <td
                         colSpan={2}
-                        className="border-b border-l border-black text-right font-bold px-1.5"
+                        className="border-b border-l border-black text-center font-bold px-1.5"
                       >
-                        تقدير الدرجات :
+                        تقدير الدرجات
                       </td>
                       <td
                         colSpan={2}
-                        className="border-b border-black text-center font-bold text-[14px] px-1"
+                        className="border-b border-black font-bold text-[14px] px-1.5"
                       >
-                        {data.summary.predicateArabic}
+                        <div className="flex items-center justify-between">
+                          <span>:</span>
+                          <span className="flex-1 text-center">
+                            {data.summary.predicateArabic}
+                          </span>
+                        </div>
                       </td>
                     </>
                   )}
@@ -250,56 +265,89 @@ export function ReportSheetF4({ data }: ReportSheetF4Props) {
           </tbody>
         </table>
 
-        {/* 5. KEHADIRAN & KEPRIBADIAN */}
+        {/* 5. KEHADIRAN & KEPRIBADIAN (8 kolom sejajar dengan tabel Ujian Tulis) */}
         <table className="w-full border-collapse table-fixed text-[13px]">
           <tbody>
             <tr className="h-[25px]">
               <td
                 rowSpan={3}
-                className="w-[13%] border-l border-black text-center font-bold"
+                className="w-[13%] border-l border-black text-center font-bold px-1"
               >
                 أيام الغيابة
               </td>
-              <td className="w-[13%] border-b border-l border-black px-2">
-                المرض :
+              <td className="w-[13%] border-b border-l border-black text-center px-1.5">
+                المرض
               </td>
-              <td className="w-[24%] border-b border-l border-black text-center">
-                {data.meta.sickDaysDisplay} أيّام
+              <td className="w-[12%] border-b border-l border-black px-1.5">
+                <div className="flex items-center justify-between">
+                  <span>:</span>
+                  <span className="flex-1 text-center font-bold">
+                    {data.meta.sickDaysDisplay}
+                  </span>
+                </div>
+              </td>
+              <td className="w-[12%] border-b border-l border-black text-center px-1">
+                أيّام
               </td>
               <td
                 rowSpan={3}
-                className="w-[13%] border-l border-black text-center font-bold"
+                className="w-[13%] border-l border-black text-center font-bold px-1"
               >
                 تقييم الشخصيّة
               </td>
-              <td className="w-[13%] border-b border-l border-black px-2">
-                السلوك :
+              <td className="w-[13%] border-b border-l border-black text-center px-1.5">
+                السلوك
               </td>
-              <td className="w-[24%] border-b border-black text-center font-bold">
+              <td className="w-[12%] border-b border-l border-black px-1.5 text-right">
+                :
+              </td>
+              <td className="w-[12%] border-b border-black text-center font-bold px-1">
                 {data.meta.behavior}
               </td>
             </tr>
             <tr className="h-[25px]">
-              <td className="border-b border-l border-black px-2">
-                الإستئذان :
+              <td className="border-b border-l border-black text-center px-1.5">
+                الإستئذان
               </td>
-              <td className="border-b border-l border-black text-center">
-                {data.meta.permissionDaysDisplay} أيّام
+              <td className="border-b border-l border-black px-1.5">
+                <div className="flex items-center justify-between">
+                  <span>:</span>
+                  <span className="flex-1 text-center font-bold">
+                    {data.meta.permissionDaysDisplay}
+                  </span>
+                </div>
               </td>
-              <td className="border-b border-l border-black px-2">
-                المواظبة :
+              <td className="border-b border-l border-black text-center px-1">
+                أيّام
               </td>
-              <td className="border-b border-black text-center font-bold">
+              <td className="border-b border-l border-black text-center px-1.5">
+                المواظبة
+              </td>
+              <td className="border-b border-l border-black px-1.5 text-right">
+                :
+              </td>
+              <td className="border-b border-black text-center font-bold px-1">
                 {data.meta.diligence}
               </td>
             </tr>
             <tr className="h-[25px]">
-              <td className="border-l border-black px-2">الآخر :</td>
-              <td className="border-l border-black text-center">
-                {data.meta.otherDaysDisplay} أيّام
+              <td className="border-l border-black text-center px-1.5">الآخر</td>
+              <td className="border-l border-black px-1.5">
+                <div className="flex items-center justify-between">
+                  <span>:</span>
+                  <span className="flex-1 text-center font-bold">
+                    {data.meta.otherDaysDisplay}
+                  </span>
+                </div>
               </td>
-              <td className="border-l border-black px-2">النظافة :</td>
-              <td className="text-center font-bold">{data.meta.cleanliness}</td>
+              <td className="border-l border-black text-center px-1">أيّام</td>
+              <td className="border-l border-black text-center px-1.5">
+                النظافة
+              </td>
+              <td className="border-l border-black px-1.5 text-right">:</td>
+              <td className="text-center font-bold px-1">
+                {data.meta.cleanliness}
+              </td>
             </tr>
           </tbody>
         </table>
