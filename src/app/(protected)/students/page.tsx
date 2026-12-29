@@ -47,7 +47,16 @@ export default function StudentsPage() {
     classroomId: "",
   });
   const [statusMsg, setStatusMsg] = useState("");
+  const [arabicDrafts, setArabicDrafts] = useState<Record<string, string>>({});
   const fileRef = useRef<HTMLInputElement>(null);
+
+  function syncArabicDrafts(list: Student[]) {
+    const map: Record<string, string> = {};
+    for (const s of list) {
+      map[s.id] = s.fullNameArabic || "";
+    }
+    setArabicDrafts(map);
+  }
 
   async function loadAll(cId?: string) {
     const q = cId ? `?classroomId=${cId}` : "";
@@ -56,7 +65,9 @@ export default function StudentsPage() {
       fetch(`/api/students${q}`).then((r) => r.json()),
     ]);
     setClassrooms(cRes.classrooms || []);
-    setStudents(sRes.students || []);
+    const list: Student[] = sRes.students || [];
+    setStudents(list);
+    syncArabicDrafts(list);
   }
 
   useEffect(() => {
@@ -70,7 +81,11 @@ export default function StudentsPage() {
           setForm((f) => ({ ...f, classroomId: list[0].id }));
           fetch(`/api/students?classroomId=${list[0].id}`)
             .then((r) => r.json())
-            .then((sd) => setStudents(sd.students || []));
+            .then((sd) => {
+              const sList: Student[] = sd.students || [];
+              setStudents(sList);
+              syncArabicDrafts(sList);
+            });
         } else {
           loadAll();
         }
@@ -82,7 +97,37 @@ export default function StudentsPage() {
     const q = id ? `?classroomId=${id}` : "";
     fetch(`/api/students${q}`)
       .then((r) => r.json())
-      .then((d) => setStudents(d.students || []));
+      .then((d) => {
+        const sList: Student[] = d.students || [];
+        setStudents(sList);
+        syncArabicDrafts(sList);
+      });
+  }
+
+  async function saveStudentArabicName(st: Student, nextArabic: string) {
+    const trimmed = nextArabic.trim();
+    if (!trimmed || trimmed === st.fullNameArabic) return;
+    const res = await fetch("/api/students", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: st.id,
+        nis: st.nis,
+        fullNameLatin: st.fullNameLatin,
+        fullNameArabic: trimmed,
+        gender: st.gender,
+        guardianName: st.guardianName,
+        classroomId: st.classroomId,
+      }),
+    });
+    if (res.ok) {
+      setStudents((prev) =>
+        prev.map((item) =>
+          item.id === st.id ? { ...item, fullNameArabic: trimmed } : item
+        )
+      );
+      setStatusMsg(`Ejaan Arab "${st.fullNameLatin}" tersimpan.`);
+    }
   }
 
   function openCreate() {
@@ -429,8 +474,8 @@ export default function StudentsPage() {
                 <th className="px-4 py-3.5 text-left font-semibold">
                   Orang Tua / Wali
                 </th>
-                <th className="px-4 py-3.5 text-right font-arabic font-semibold text-sm">
-                  الإسم الكامل
+                <th className="px-4 py-3.5 text-right font-arabic font-semibold text-sm min-w-[230px]">
+                  الإسم الكامل (Cek &amp; Edit Arab)
                 </th>
                 <th className="px-4 py-3.5 text-right font-semibold">Aksi</th>
               </tr>
@@ -487,11 +532,27 @@ export default function StudentsPage() {
                           <span className="text-slate-400 text-xs">—</span>
                         )}
                       </td>
-                      <td
-                        className="px-4 py-3 text-right font-arabic text-base text-slate-800"
-                        dir="rtl"
-                      >
-                        {st.fullNameArabic}
+                      <td className="px-4 py-2">
+                        <input
+                          dir="rtl"
+                          aria-label={`Nama Arab ${st.fullNameLatin}`}
+                          value={arabicDrafts[st.id] ?? st.fullNameArabic}
+                          onChange={(e) =>
+                            setArabicDrafts((prev) => ({
+                              ...prev,
+                              [st.id]: e.target.value,
+                            }))
+                          }
+                          onBlur={(e) =>
+                            saveStudentArabicName(st, e.target.value)
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              (e.target as HTMLInputElement).blur();
+                            }
+                          }}
+                          className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-arabic text-base text-slate-900 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15"
+                        />
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         <button
