@@ -24,7 +24,9 @@ export function formatDigits(
   if (value === null || value === undefined || value === "") return "";
   const str = String(value);
   if (digitStyle !== "ARABIC_EASTERN") return str;
-  return str.replace(/\d/g, (d) => EASTERN_DIGITS[Number(d)]);
+  return str
+    .replace(/(\d)\.(\d)/g, "$1٫$2")
+    .replace(/\d/g, (d) => EASTERN_DIGITS[Number(d)]);
 }
 
 const ONES = [
@@ -124,7 +126,7 @@ function integerToArabicWords(n: number): string {
 }
 
 /**
- * Konversi angka (bulat atau desimal, mis. 85 atau 84.5) ke terbilang Bahasa Arab
+ * Konversi angka (bulat atau desimal, mis. 85, 84.5, atau 84.05) ke terbilang Bahasa Arab
  */
 export function numberToArabicWords(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "";
@@ -134,6 +136,11 @@ export function numberToArabicWords(value: number | null | undefined): string {
 
   const intWords = integerToArabicWords(intPart);
   if (!fracStr) return intWords;
+
+  if (fracStr.length === 2 && fracStr.startsWith("0")) {
+    const secondDigit = Number(fracStr[1]);
+    return `${intWords} فاصلة صفر ${integerToArabicWords(secondDigit)}`;
+  }
 
   const fracNum = Number(fracStr);
   const fracWords = integerToArabicWords(fracNum);

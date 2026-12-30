@@ -107,9 +107,9 @@ export async function POST(req: Request) {
     await prisma.$transaction(
       body.entries.map((e) => {
         const clamped =
-          e.score === null || Number.isNaN(e.score)
+          e.score === null || Number.isNaN(Number(e.score))
             ? null
-            : Math.max(0, Math.min(100, Number(e.score)));
+            : Math.max(0, Math.min(100, Math.round(Number(e.score))));
         return prisma.writtenGrade.upsert({
           where: {
             studentId_subjectId_academicYearId: {

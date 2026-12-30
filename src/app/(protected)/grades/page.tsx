@@ -193,7 +193,7 @@ export default function GradesPage() {
   }
 
   function fillEmptyWritten() {
-    const num = Math.max(0, Math.min(100, Number(quickFillVal) || 80));
+    const num = Math.max(0, Math.min(100, Math.round(Number(quickFillVal) || 80)));
     setWrittenRows((prev) =>
       prev.map((r) => (r.score === null ? { ...r, score: num } : r))
     );
@@ -585,12 +585,17 @@ export default function GradesPage() {
                           <input
                             data-score-idx={idx}
                             type="number"
+                            inputMode="numeric"
                             min={0}
                             max={100}
-                            step="0.5"
+                            step={1}
                             placeholder="0–100"
                             value={row.score ?? ""}
                             onKeyDown={(e) => {
+                              if (e.key === "." || e.key === "," || e.key === "e" || e.key === "E" || e.key === "-") {
+                                e.preventDefault();
+                                return;
+                              }
                               if (e.key === "Enter") {
                                 e.preventDefault();
                                 const next = document.querySelector<HTMLInputElement>(
@@ -601,10 +606,11 @@ export default function GradesPage() {
                               }
                             }}
                             onChange={(e) => {
+                              const raw = e.target.value.replace(/[^0-9]/g, "");
                               const val =
-                                e.target.value === ""
+                                raw === ""
                                   ? null
-                                  : Number(e.target.value);
+                                  : Math.max(0, Math.min(100, parseInt(raw, 10)));
                               setDirty(true);
                               setWrittenRows((prev) =>
                                 prev.map((r) =>

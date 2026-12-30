@@ -21,11 +21,14 @@ describe("arabic-utils", () => {
   it("converts thousands and decimals to Arabic words", () => {
     expect(numberToArabicWords(2540)).toBe("ألفان وخمسمائة وأربعون");
     expect(numberToArabicWords(84.5)).toBe("أربعة وثمانون فاصلة خمسة");
+    expect(numberToArabicWords(84.25)).toBe("أربعة وثمانون فاصلة خمسة وعشرون");
+    expect(numberToArabicWords(84.05)).toBe("أربعة وثمانون فاصلة صفر خمسة");
   });
 
-  it("formats Latin and Eastern Arabic digits", () => {
+  it("formats Latin and Eastern Arabic digits including decimal separator", () => {
     expect(formatDigits(85, "LATIN")).toBe("85");
     expect(formatDigits(85, "ARABIC_EASTERN")).toBe("٨٥");
+    expect(formatDigits(88.5, "ARABIC_EASTERN")).toBe("٨٨٫٥");
     expect(formatDigits("2026 - 2027 م", "ARABIC_EASTERN")).toBe("٢٠٢٦ - ٢٠٢٧ م");
   });
 

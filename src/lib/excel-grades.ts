@@ -134,7 +134,7 @@ export async function generateClassGradeTemplateExcel(
     writtenTotalCols,
     "TEMPLATE INPUT NILAI UJIAN TULIS — PONDOK PESANTREN AL MUSTAQIM",
     subtitle,
-    "Petunjuk: Isi nilai angka 0–100 pada kolom mata pelajaran. Jangan mengubah kolom NIS (kolom B) dan baris Nama Mapel Arab (baris 5)."
+    "Petunjuk: Isi nilai angka bulat 0–100 (tanpa desimal/koma) pada kolom mata pelajaran. Jangan mengubah kolom NIS (kolom B) dan baris Nama Mapel Arab (baris 5)."
   );
 
   // Row 5: Nama Mapel (Arab)
@@ -241,13 +241,13 @@ export async function generateClassGradeTemplateExcel(
       c.border = THIN_BORDER;
       if (colNum > 3) {
         c.dataValidation = {
-          type: "decimal",
+          type: "whole",
           operator: "between",
           allowBlank: true,
           formulae: [0, 100],
           showErrorMessage: true,
-          errorTitle: "Nilai tidak valid",
-          error: "Masukkan angka antara 0 sampai 100.",
+          errorTitle: "Nilai harus angka bulat",
+          error: "Masukkan angka bulat antara 0 sampai 100 (tanpa desimal).",
         };
       }
     });
@@ -670,7 +670,7 @@ export async function importClassGradesFromExcel(
           writtenOps.push({
             studentId: st.id,
             subjectId,
-            score: Math.max(0, Math.min(100, parsed)),
+            score: Math.max(0, Math.min(100, Math.round(parsed))),
           });
         }
       }
