@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireApiAuth } from "@/lib/auth";
+import { assertWaliClassroomAccess, requireApiAuth } from "@/lib/auth";
 
 export async function GET(req: Request) {
   const auth = await requireApiAuth();
@@ -16,6 +16,8 @@ export async function GET(req: Request) {
       { status: 400 }
     );
   }
+  const denied = await assertWaliClassroomAccess(auth.user, classroomId);
+  if (denied) return denied;
 
   const year = academicYearId
     ? await prisma.academicYear.findUnique({ where: { id: academicYearId } })

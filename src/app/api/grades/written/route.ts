@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireApiAuth } from "@/lib/auth";
+import { assertWaliClassroomAccess, requireApiAuth } from "@/lib/auth";
 
 export async function GET(req: Request) {
   const auth = await requireApiAuth();
@@ -17,6 +17,8 @@ export async function GET(req: Request) {
       { status: 400 }
     );
   }
+  const denied = await assertWaliClassroomAccess(auth.user, classroomId);
+  if (denied) return denied;
 
   const year = academicYearId
     ? await prisma.academicYear.findUnique({ where: { id: academicYearId } })
@@ -77,17 +79,29 @@ export async function POST(req: Request) {
       );
     }
 
-    // Jika GURU_MAPEL, pastikan hanya menginput mapel yang diampu
-    if (auth.user.role === "GURU_MAPEL") {
-      const subj = await prisma.subject.findUnique({
-        where: { id: body.subjectId },
-      });
-      if (!subj || subj.teacherId !== auth.user.id) {
-        return NextResponse.json(
-          { error: "Anda tidak memiliki akses ke mata pelajaran ini" },
-          { status: 403 }
-        );
-      }
+    // Jika WALI_KELAS atau GURU_MAPEL, pastikan akses sesuai kelas/mapel
+    const subj = await prisma.subject.findUnique({
+      where: { id: body.subjectId },
+      select: { classroomId: true, teacherId: true },
+    });
+    if (!subj) {
+      return NextResponse.json(
+        { error: "Mata pelajaran tidak ditemukan" },
+        { status: 404 }
+      );
+    }
+    if (auth.user.role === "WALI_KELAS") {
+      const deniedPost = await assertWaliClassroomAccess(
+        auth.user,
+        subj.classroomId
+      );
+      if (deniedPost) return deniedPost;
+    }
+    if (auth.user.role === "GURU_MAPEL" && subj.teacherId !== auth.user.id) {
+      return NextResponse.json(
+        { error: "Anda tidak memiliki akses ke mata pelajaran ini" },
+        { status: 403 }
+      );
     }
 
     await prisma.$transaction(

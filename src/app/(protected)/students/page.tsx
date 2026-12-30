@@ -274,21 +274,23 @@ export default function StudentsPage() {
 
       {/* Interactive Class Pills */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
-        <button
-          onClick={() => selectClassFilter("")}
-          className={`class-pill ${
-            filterClass === "" ? "class-pill-active" : "class-pill-inactive"
-          }`}
-        >
-          <span>Semua Kelas</span>
-          <span
-            className={`text-xs ${
-              filterClass === "" ? "text-emerald-100" : "text-slate-400"
+        {classrooms.length > 1 && (
+          <button
+            onClick={() => selectClassFilter("")}
+            className={`class-pill ${
+              filterClass === "" ? "class-pill-active" : "class-pill-inactive"
             }`}
           >
-            ({totalAllClasses})
-          </span>
-        </button>
+            <span>Semua Kelas</span>
+            <span
+              className={`text-xs ${
+                filterClass === "" ? "text-emerald-100" : "text-slate-400"
+              }`}
+            >
+              ({totalAllClasses})
+            </span>
+          </button>
+        )}
 
         {classrooms.map((c) => {
           const active = filterClass === c.id;

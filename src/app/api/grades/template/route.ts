@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireApiAuth } from "@/lib/auth";
+import { assertWaliClassroomAccess, requireApiAuth } from "@/lib/auth";
 import { generateClassGradeTemplateExcel } from "@/lib/excel-grades";
 
 export async function GET(req: Request) {
@@ -16,6 +16,8 @@ export async function GET(req: Request) {
       { status: 400 }
     );
   }
+  const denied = await assertWaliClassroomAccess(auth.user, classroomId);
+  if (denied) return denied;
 
   const result = await generateClassGradeTemplateExcel(
     classroomId,

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 import { getClassroomReportsData } from "@/lib/report-data";
 import { ReportSheetF4 } from "@/components/ReportSheetF4";
 import { PrintToolbar } from "@/components/PrintToolbar";
@@ -16,6 +17,21 @@ export default async function PrintClassReportsPage({
 
   const { classroomId } = await params;
   const { academicYearId } = await searchParams;
+
+  if (user.role === "WALI_KELAS") {
+    const cls = await prisma.classroom.findUnique({
+      where: { id: classroomId },
+      select: { waliKelasId: true },
+    });
+    if (!cls || cls.waliKelasId !== user.id) {
+      return (
+        <div className="p-8 text-center text-slate-600">
+          Akses ditolak: Anda hanya dapat mencetak rapor kelas yang Anda ampu.
+        </div>
+      );
+    }
+  }
+
   const reports = await getClassroomReportsData(classroomId, academicYearId);
 
   if (reports.length === 0) {
@@ -32,7 +48,7 @@ export default async function PrintClassReportsPage({
   return (
     <div className="min-h-screen bg-slate-200 print:bg-white">
       <PrintToolbar
-        title={`Cetak Massal Kelas ${className} (${reports.length} Santri)`}
+        title={`Cetak Massal ${className} (${reports.length} Santri)`}
         docxDownloadUrl={`/api/reports/docx/class/${classroomId}${query}`}
         docxLabel="Download Semua Word (.zip)"
       />

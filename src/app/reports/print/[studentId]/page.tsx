@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 import { getStudentReportData } from "@/lib/report-data";
 import { ReportSheetF4 } from "@/components/ReportSheetF4";
 import { PrintToolbar } from "@/components/PrintToolbar";
@@ -16,6 +17,22 @@ export default async function PrintStudentReportPage({
 
   const { studentId } = await params;
   const { academicYearId } = await searchParams;
+
+  if (user.role === "WALI_KELAS") {
+    const st = await prisma.student.findUnique({
+      where: { id: studentId },
+      select: { classroom: { select: { waliKelasId: true } } },
+    });
+    if (!st || st.classroom.waliKelasId !== user.id) {
+      return (
+        <div className="p-8 text-center text-slate-600">
+          Akses ditolak: Anda hanya dapat mencetak rapor santri di kelas yang
+          Anda ampu.
+        </div>
+      );
+    }
+  }
+
   const data = await getStudentReportData(studentId, academicYearId);
 
   if (!data) {
