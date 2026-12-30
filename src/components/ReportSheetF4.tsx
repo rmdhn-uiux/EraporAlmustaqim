@@ -214,7 +214,7 @@ export function ReportSheetF4({ data }: ReportSheetF4Props) {
                           </span>
                         </div>
                       </td>
-                      <td className="border-b border-black text-center text-[11.5px] leading-tight px-1">
+                      <td className="border-b border-black text-center text-[12.5px] leading-tight px-1">
                         {data.summary.totalWordsArabic}
                       </td>
                     </>
@@ -234,7 +234,7 @@ export function ReportSheetF4({ data }: ReportSheetF4Props) {
                           </span>
                         </div>
                       </td>
-                      <td className="border-b border-black text-center text-[11.5px] leading-tight px-1">
+                      <td className="border-b border-black text-center text-[12.5px] leading-tight px-1">
                         {data.summary.averageWordsArabic}
                       </td>
                     </>

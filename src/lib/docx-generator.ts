@@ -478,7 +478,7 @@ export async function generateStudentReportDocx(
           ],
           { width: wNum }
         ),
-        cell([arPara(data.summary.totalWordsArabic, { size: 15 })], {
+        cell([arPara(data.summary.totalWordsArabic, { size: 16 })], {
           width: wWordL,
         })
       );
@@ -505,7 +505,7 @@ export async function generateStudentReportDocx(
           ],
           { width: wNum }
         ),
-        cell([arPara(data.summary.averageWordsArabic, { size: 15 })], {
+        cell([arPara(data.summary.averageWordsArabic, { size: 16 })], {
           width: wWordL,
         })
       );
