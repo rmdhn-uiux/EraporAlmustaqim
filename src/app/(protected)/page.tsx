@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ClipboardEdit, FileSpreadsheet, Printer } from "lucide-react";
+import { ClipboardEdit, Download, FileSpreadsheet, Printer } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 
@@ -232,22 +232,31 @@ export default async function DashboardPage() {
                     </p>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 flex items-center gap-2">
+                  <div className="pt-3 border-t border-slate-100 flex items-center gap-1.5">
                     <Link
                       href={`/grades?classroomId=${c.id}`}
-                      className="flex-1 text-center px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold transition-colors"
+                      className="flex-1 text-center px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold transition-colors"
                     >
                       Input Nilai
                     </Link>
                     {c._count.students > 0 && (
-                      <Link
-                        href={`/reports/print/class/${c.id}`}
-                        target="_blank"
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium transition-colors"
-                      >
-                        <Printer className="w-3.5 h-3.5" />
-                        Preview F4
-                      </Link>
+                      <>
+                        <a
+                          href={`/api/reports/pdf/class/${c.id}`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium transition-colors"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          PDF
+                        </a>
+                        <Link
+                          href={`/reports/print/class/${c.id}`}
+                          target="_blank"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-medium transition-colors"
+                          title="Preview & Cetak F4"
+                        >
+                          <Printer className="w-3.5 h-3.5" />
+                        </Link>
+                      </>
                     )}
                   </div>
                 </div>

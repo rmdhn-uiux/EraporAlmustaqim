@@ -49,6 +49,7 @@ export default async function PrintClassReportsPage({
     <div className="min-h-screen bg-slate-200 print:bg-white">
       <PrintToolbar
         title={`Cetak Massal ${className} (${reports.length} Santri)`}
+        pdfDownloadUrl={`/api/reports/pdf/class/${classroomId}${query}`}
         docxDownloadUrl={`/api/reports/docx/class/${classroomId}${query}`}
         docxLabel="Download Semua Word (.zip)"
       />

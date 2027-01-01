@@ -148,11 +148,18 @@ export default function ReportsPage() {
             <Link
               href={`/reports/print/class/${classroomId}${query}`}
               target="_blank"
-              className="btn-primary"
+              className="btn-secondary"
             >
               <Printer className="w-4 h-4" />
-              Cetak PDF F4 1 Kelas
+              Preview / Cetak F4
             </Link>
+            <a
+              href={`/api/reports/pdf/class/${classroomId}${query}`}
+              className="btn-primary"
+            >
+              <Download className="w-4 h-4" />
+              Download PDF 1 Kelas
+            </a>
           </div>
         )}
       </div>
@@ -361,22 +368,30 @@ export default function ReportsPage() {
                       {row.sickDays} / {row.permissionDays} / {row.otherDays}
                     </td>
                     <td className="px-5 py-3 text-right whitespace-nowrap">
-                      <div className="inline-flex gap-2">
-                        <Link
-                          href={`/reports/print/${row.studentId}${query}`}
-                          target="_blank"
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-800 hover:text-white text-xs font-bold transition-colors"
+                      <div className="inline-flex gap-1.5">
+                        <a
+                          href={`/api/reports/pdf/${row.studentId}${query}`}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-700 text-emerald-800 hover:text-white text-xs font-semibold transition-colors"
                         >
-                          <Printer className="w-3.5 h-3.5" />
-                          Preview PDF F4
-                        </Link>
+                          <Download className="w-3.5 h-3.5" />
+                          PDF
+                        </a>
                         <a
                           href={`/api/reports/docx/${row.studentId}${query}`}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium transition-colors"
                         >
                           <FileText className="w-3.5 h-3.5" />
-                          Word (.docx)
+                          Word
                         </a>
+                        <Link
+                          href={`/reports/print/${row.studentId}${query}`}
+                          target="_blank"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-medium transition-colors"
+                          title="Preview & Cetak F4"
+                        >
+                          <Printer className="w-3.5 h-3.5" />
+                          Preview
+                        </Link>
                       </div>
                     </td>
                   </tr>

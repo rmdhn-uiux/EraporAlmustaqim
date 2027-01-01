@@ -49,6 +49,7 @@ export default async function PrintStudentReportPage({
     <div className="min-h-screen bg-slate-200 print:bg-white">
       <PrintToolbar
         title={`Rapor: ${data.student.fullNameLatin} (${data.student.classroomName})`}
+        pdfDownloadUrl={`/api/reports/pdf/${studentId}${query}`}
         docxDownloadUrl={`/api/reports/docx/${studentId}${query}`}
       />
       <div className="py-6 print:py-0">
