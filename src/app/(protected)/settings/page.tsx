@@ -2,6 +2,23 @@
 
 import { useEffect, useState } from "react";
 import { CheckCircle2, Plus, Save, Trash2, X } from "lucide-react";
+import { parsePredicates, type PredicateRule } from "@/lib/arabic-utils";
+
+const PRESET_SCALE_10: PredicateRule[] = [
+  { min: 9, labelArabic: "ممتاز", labelLatin: "Mumtaz" },
+  { min: 8, labelArabic: "جيد جداً", labelLatin: "Jayyid Jiddan" },
+  { min: 7, labelArabic: "جيد", labelLatin: "Jayyid" },
+  { min: 6, labelArabic: "مقبول", labelLatin: "Maqbul" },
+  { min: 0, labelArabic: "راسب", labelLatin: "Rasib" },
+];
+
+const PRESET_SCALE_100: PredicateRule[] = [
+  { min: 90, labelArabic: "ممتاز", labelLatin: "Mumtaz" },
+  { min: 80, labelArabic: "جيد جداً", labelLatin: "Jayyid Jiddan" },
+  { min: 70, labelArabic: "جيد", labelLatin: "Jayyid" },
+  { min: 60, labelArabic: "مقبول", labelLatin: "Maqbul" },
+  { min: 0, labelArabic: "راسب", labelLatin: "Rasib" },
+];
 
 interface Setting {
   nameArabicLine1: string;
@@ -27,6 +44,7 @@ interface AcademicYear {
 
 export default function SettingsPage() {
   const [setting, setSetting] = useState<Setting | null>(null);
+  const [predicates, setPredicates] = useState<PredicateRule[]>(PRESET_SCALE_10);
   const [years, setYears] = useState<AcademicYear[]>([]);
   const [newYear, setNewYear] = useState({
     yearLabel: "2026 - 2027 م",
@@ -42,6 +60,7 @@ export default function SettingsPage() {
       fetch("/api/academic-years").then((r) => r.json()),
     ]);
     setSetting(sRes.setting);
+    setPredicates(parsePredicates(sRes.setting?.predicatesJson));
     setYears(yRes.years || []);
   }
 
@@ -56,7 +75,10 @@ export default function SettingsPage() {
     const res = await fetch("/api/settings", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(setting),
+      body: JSON.stringify({
+        ...setting,
+        predicatesJson: JSON.stringify(predicates),
+      }),
     });
     if (res.ok) setSavedMsg("Pengaturan pondok tersimpan.");
   }
@@ -216,6 +238,105 @@ export default function SettingsPage() {
                 Gabungan Ujian Tulis + Ujian Lisan (yang bernilai angka)
               </option>
             </select>
+          </div>
+          <div className="md:col-span-2 pt-3 border-t border-slate-200 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-xs font-semibold text-slate-800">
+                  Standar Predikat (تقدير الدرجات) — Berdasarkan Rata-rata Mapel
+                  yang Diikuti
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Rata-rata dihitung hanya dari mata pelajaran yang memiliki
+                  nilai.
+                </p>
+              </div>
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setPredicates(PRESET_SCALE_10)}
+                  className="btn-secondary py-1 px-2.5 text-xs"
+                >
+                  Preset Skala 0–10
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPredicates(PRESET_SCALE_100)}
+                  className="btn-secondary py-1 px-2.5 text-xs"
+                >
+                  Preset Skala 0–100
+                </button>
+              </div>
+            </div>
+
+            <div className="border border-slate-200 rounded-lg overflow-hidden">
+              <table className="w-full text-xs">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                  <tr>
+                    <th className="px-3 py-2 text-left font-medium w-32">
+                      Rata-rata Minimal
+                    </th>
+                    <th className="px-3 py-2 text-right font-arabic font-medium">
+                      Predikat Arab
+                    </th>
+                    <th className="px-3 py-2 text-left font-medium">
+                      Keterangan Latin
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {predicates.map((p, idx) => (
+                    <tr key={idx}>
+                      <td className="px-3 py-2">
+                        <input
+                          type="number"
+                          step="0.1"
+                          value={p.min}
+                          onChange={(e) => {
+                            const val = Number(e.target.value) || 0;
+                            setPredicates((prev) =>
+                              prev.map((item, i) =>
+                                i === idx ? { ...item, min: val } : item
+                              )
+                            );
+                          }}
+                          className="input-field py-1 w-24 text-center font-semibold"
+                        />
+                      </td>
+                      <td className="px-3 py-2">
+                        <input
+                          dir="rtl"
+                          value={p.labelArabic}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setPredicates((prev) =>
+                              prev.map((item, i) =>
+                                i === idx ? { ...item, labelArabic: val } : item
+                              )
+                            );
+                          }}
+                          className="input-field py-1 font-arabic text-base text-right"
+                        />
+                      </td>
+                      <td className="px-3 py-2">
+                        <input
+                          value={p.labelLatin}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setPredicates((prev) =>
+                              prev.map((item, i) =>
+                                i === idx ? { ...item, labelLatin: val } : item
+                              )
+                            );
+                          }}
+                          className="input-field py-1"
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 

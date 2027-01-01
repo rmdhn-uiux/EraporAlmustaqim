@@ -191,8 +191,9 @@ export function calculateGradeSummary(
 ): GradeSummary {
   const validScores: number[] = [];
 
+  // Hanya hitung mata pelajaran yang diikuti (yang memiliki nilai > 0)
   for (const s of writtenScores) {
-    if (typeof s === "number" && !Number.isNaN(s)) {
+    if (typeof s === "number" && !Number.isNaN(s) && s > 0) {
       validScores.push(s);
     }
   }
@@ -200,8 +201,8 @@ export function calculateGradeSummary(
   if (calculationMode === "INCLUDE_ORAL") {
     for (const v of oralValues) {
       if (v !== null && v !== undefined && v.trim() !== "") {
-        const parsed = Number(v);
-        if (!Number.isNaN(parsed)) {
+        const parsed = Number(v.replace(",", "."));
+        if (!Number.isNaN(parsed) && parsed > 0) {
           validScores.push(parsed);
         }
       }
@@ -220,7 +221,18 @@ export function calculateGradeSummary(
 
   const total = Math.round(validScores.reduce((acc, n) => acc + n, 0) * 100) / 100;
   const average = Math.round((total / validScores.length) * 10) / 10;
-  const pred = getPredicate(average, predicates);
+
+  // Penyesuaian skala otomatis (0-10 vs 0-100) agar standar predikat selalu akurat
+  const maxScore = Math.max(...validScores);
+  const maxThreshold = Math.max(...predicates.map((p) => p.min), 0);
+  let scoreForPredicate = average;
+  if (maxScore <= 10 && maxThreshold > 10) {
+    scoreForPredicate = average * 10;
+  } else if (maxScore > 10 && maxThreshold <= 10 && maxThreshold > 0) {
+    scoreForPredicate = average / 10;
+  }
+
+  const pred = getPredicate(scoreForPredicate, predicates);
 
   return {
     total,

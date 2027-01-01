@@ -32,8 +32,9 @@ describe("arabic-utils", () => {
     expect(formatDigits("2026 - 2027 م", "ARABIC_EASTERN")).toBe("٢٠٢٦ - ٢٠٢٧ م");
   });
 
-  it("calculates written-only and combined grade summaries", () => {
-    const writtenOnly = calculateGradeSummary([90, 80], ["70"], "WRITTEN_ONLY");
+  it("calculates written-only, combined, and 0-10 scale grade summaries from taken subjects only", () => {
+    const writtenOnly = calculateGradeSummary([90, 80, null, 0], ["70"], "WRITTEN_ONLY");
+    expect(writtenOnly.count).toBe(2);
     expect(writtenOnly.total).toBe(170);
     expect(writtenOnly.average).toBe(85);
     expect(writtenOnly.predicateArabic).toBe("جيد جداً");
@@ -42,5 +43,16 @@ describe("arabic-utils", () => {
     expect(includeOral.total).toBe(240);
     expect(includeOral.average).toBe(80);
     expect(includeOral.predicateArabic).toBe("جيد جداً");
+
+    // Skala 0-10: hanya hitung 9 mapel yang ada nilainya (abaikan null)
+    const scale10 = calculateGradeSummary(
+      [10, 6, 5, 6, 10, 10, 9, 10, 5, null, null],
+      [],
+      "WRITTEN_ONLY"
+    );
+    expect(scale10.count).toBe(9);
+    expect(scale10.total).toBe(71);
+    expect(scale10.average).toBe(7.9);
+    expect(scale10.predicateArabic).toBe("جيد");
   });
 });
