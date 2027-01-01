@@ -218,7 +218,7 @@ export async function generateClassGradeTemplateExcel(
       st.fullNameLatin,
       ...classroom.subjects.map((s) => {
         const val = writtenMap.get(`${st.id}_${s.id}`);
-        return val !== null && val !== undefined ? val : "";
+        return val !== null && val !== undefined ? Math.round(val) : "";
       }),
     ];
     row.height = 21;
@@ -539,12 +539,37 @@ export async function generateClassGradeTemplateExcel(
   };
 }
 
+function isUncachedFormulaOrError(val: ExcelJS.CellValue): boolean {
+  if (!val || typeof val !== "object") return false;
+  if ("error" in val) return true;
+  if (("formula" in val || "sharedFormula" in val) && (!("result" in val) || val.result === undefined || val.result === null)) {
+    return true;
+  }
+  return false;
+}
+
+function normalizeNumericString(raw: string): string {
+  const arabicDigits = "٠١٢٣٤٥٦٧٨٩";
+  let out = "";
+  for (const ch of raw.trim()) {
+    const idx = arabicDigits.indexOf(ch);
+    if (idx !== -1) out += String(idx);
+    else if (ch === "٫" || ch === ",") out += ".";
+    else out += ch;
+  }
+  return out;
+}
+
 function cellText(val: ExcelJS.CellValue): string {
   if (val === null || val === undefined) return "";
+  if (typeof val === "object" && "error" in val) return "";
   if (typeof val === "object" && "result" in val) {
     return val.result !== undefined && val.result !== null
       ? String(val.result).trim()
       : "";
+  }
+  if (typeof val === "object" && ("formula" in val || "sharedFormula" in val)) {
+    return "";
   }
   if (typeof val === "object" && "richText" in val) {
     return val.richText.map((t) => t.text).join("").trim();
@@ -638,7 +663,16 @@ export async function importClassGradesFromExcel(
   }
 
   // 1. Parse Sheet "Nilai Ujian Tulis"
-  const wsWritten = wb.getWorksheet("Nilai Ujian Tulis") || wb.worksheets[0];
+  const RESERVED_NON_WRITTEN = new Set([
+    "Nilai Ujian Lisan",
+    "Absensi & Kepribadian",
+    "Daftar Mapel & Guru",
+  ]);
+  const fallbackSheet =
+    wb.worksheets[0] && !RESERVED_NON_WRITTEN.has(wb.worksheets[0].name)
+      ? wb.worksheets[0]
+      : undefined;
+  const wsWritten = wb.getWorksheet("Nilai Ujian Tulis") || fallbackSheet;
   if (wsWritten) {
     const headerRow = wsWritten.getRow(5);
     const colToSubject = new Map<number, string>();
@@ -658,15 +692,17 @@ export async function importClassGradesFromExcel(
       matchedStudentIds.add(st.id);
 
       for (const [colNum, subjectId] of colToSubject.entries()) {
-        const raw = cellText(row.getCell(colNum).value);
+        const cellVal = row.getCell(colNum).value;
+        if (isUncachedFormulaOrError(cellVal)) continue;
+        const raw = cellText(cellVal);
         if (raw === "") {
           const list = writtenClearBySubject.get(subjectId) ?? [];
           list.push(st.id);
           writtenClearBySubject.set(subjectId, list);
           continue;
         }
-        const parsed = Number(raw.replace(",", "."));
-        if (!Number.isNaN(parsed)) {
+        const parsed = Number(normalizeNumericString(raw));
+        if (!Number.isNaN(parsed) && Number.isFinite(parsed)) {
           writtenOps.push({
             studentId: st.id,
             subjectId,
@@ -700,14 +736,16 @@ export async function importClassGradesFromExcel(
       matchedStudentIds.add(st.id);
 
       for (const [colNum, oralComponentId] of colToOral.entries()) {
-        const raw = cellText(row.getCell(colNum).value);
+        const cellVal = row.getCell(colNum).value;
+        if (isUncachedFormulaOrError(cellVal)) continue;
+        const raw = cellText(cellVal);
         if (raw === "") {
           const list = oralClearByComponent.get(oralComponentId) ?? [];
           list.push(st.id);
           oralClearByComponent.set(oralComponentId, list);
           continue;
         }
-        const numCandidate = Number(raw.replace(",", "."));
+        const numCandidate = Number(normalizeNumericString(raw));
         const normalizedOral =
           !Number.isNaN(numCandidate) && Number.isFinite(numCandidate)
             ? String(Math.max(0, Math.min(100, Math.round(numCandidate))))
@@ -736,15 +774,15 @@ export async function importClassGradesFromExcel(
         studentId: st.id,
         sickDays: Math.max(
           0,
-          Math.round(Number(cellText(row.getCell(4).value).replace(",", ".")) || 0)
+          Math.round(Number(normalizeNumericString(cellText(row.getCell(4).value))) || 0)
         ),
         permissionDays: Math.max(
           0,
-          Math.round(Number(cellText(row.getCell(5).value).replace(",", ".")) || 0)
+          Math.round(Number(normalizeNumericString(cellText(row.getCell(5).value))) || 0)
         ),
         otherDays: Math.max(
           0,
-          Math.round(Number(cellText(row.getCell(6).value).replace(",", ".")) || 0)
+          Math.round(Number(normalizeNumericString(cellText(row.getCell(6).value))) || 0)
         ),
         behavior: cellText(row.getCell(7).value) || "جيد",
         diligence: cellText(row.getCell(8).value) || "جيد",
@@ -753,13 +791,14 @@ export async function importClassGradesFromExcel(
     }
   }
 
-  // Simpan ke SQLite dalam batch transaksi agar cepat & aman
-  const CHUNK = 100;
-  for (let i = 0; i < writtenOps.length; i += CHUNK) {
-    const slice = writtenOps.slice(i, i + CHUNK);
-    await prisma.$transaction(
-      slice.map((op) =>
-        prisma.writtenGrade.upsert({
+  // Simpan ke SQLite dalam satu transaksi atomik agar konsisten
+  let writtenCleared = 0;
+  let oralCleared = 0;
+
+  await prisma.$transaction(
+    async (tx) => {
+      for (const op of writtenOps) {
+        await tx.writtenGrade.upsert({
           where: {
             studentId_subjectId_academicYearId: {
               studentId: op.studentId,
@@ -774,16 +813,11 @@ export async function importClassGradesFromExcel(
             academicYearId: year.id,
             score: op.score,
           },
-        })
-      )
-    );
-  }
+        });
+      }
 
-  for (let i = 0; i < oralOps.length; i += CHUNK) {
-    const slice = oralOps.slice(i, i + CHUNK);
-    await prisma.$transaction(
-      slice.map((op) =>
-        prisma.oralGrade.upsert({
+      for (const op of oralOps) {
+        await tx.oralGrade.upsert({
           where: {
             studentId_oralComponentId_academicYearId: {
               studentId: op.studentId,
@@ -798,15 +832,11 @@ export async function importClassGradesFromExcel(
             academicYearId: year.id,
             scoreValue: op.scoreValue,
           },
-        })
-      )
-    );
-  }
+        });
+      }
 
-  if (metaOps.length > 0) {
-    await prisma.$transaction(
-      metaOps.map((op) =>
-        prisma.studentReportMeta.upsert({
+      for (const op of metaOps) {
+        await tx.studentReportMeta.upsert({
           where: {
             studentId_academicYearId: {
               studentId: op.studentId,
@@ -831,35 +861,34 @@ export async function importClassGradesFromExcel(
             diligence: op.diligence,
             cleanliness: op.cleanliness,
           },
-        })
-      )
-    );
-  }
+        });
+      }
 
-  // Hapus nilai lama untuk sel yang dikosongkan di Excel
-  let writtenCleared = 0;
-  for (const [subjectId, studentIds] of writtenClearBySubject.entries()) {
-    const res = await prisma.writtenGrade.deleteMany({
-      where: {
-        academicYearId: year.id,
-        subjectId,
-        studentId: { in: studentIds },
-      },
-    });
-    writtenCleared += res.count;
-  }
+      // Hapus nilai lama untuk sel yang dikosongkan di Excel
+      for (const [subjectId, studentIds] of writtenClearBySubject.entries()) {
+        const res = await tx.writtenGrade.deleteMany({
+          where: {
+            academicYearId: year.id,
+            subjectId,
+            studentId: { in: studentIds },
+          },
+        });
+        writtenCleared += res.count;
+      }
 
-  let oralCleared = 0;
-  for (const [oralComponentId, studentIds] of oralClearByComponent.entries()) {
-    const res = await prisma.oralGrade.deleteMany({
-      where: {
-        academicYearId: year.id,
-        oralComponentId,
-        studentId: { in: studentIds },
-      },
-    });
-    oralCleared += res.count;
-  }
+      for (const [oralComponentId, studentIds] of oralClearByComponent.entries()) {
+        const res = await tx.oralGrade.deleteMany({
+          where: {
+            academicYearId: year.id,
+            oralComponentId,
+            studentId: { in: studentIds },
+          },
+        });
+        oralCleared += res.count;
+      }
+    },
+    { timeout: 30000 }
+  );
 
   return {
     writtenSaved: writtenOps.length,

@@ -58,7 +58,11 @@ export async function GET() {
         select: { id: true, fullName: true, arabicName: true, username: true },
       },
       _count: {
-        select: { students: true, subjects: true, oralComponents: true },
+        select: {
+          students: { where: { isActive: true } },
+          subjects: true,
+          oralComponents: true,
+        },
       },
     },
     orderBy: { name: "asc" },

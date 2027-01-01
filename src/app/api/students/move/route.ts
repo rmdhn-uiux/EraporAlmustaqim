@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiAuth } from "@/lib/auth";
+import { migrateStudentGradesToClassroom } from "@/lib/student-move";
 
 export async function POST(req: Request) {
   const auth = await requireApiAuth(["ADMIN"]);
@@ -36,9 +37,12 @@ export async function POST(req: Request) {
       );
     }
 
-    const res = await prisma.student.updateMany({
-      where: { id: { in: studentIds } },
-      data: { classroomId: targetClass.id },
+    const res = await prisma.$transaction(async (tx) => {
+      await migrateStudentGradesToClassroom(tx, studentIds, targetClass.id);
+      return tx.student.updateMany({
+        where: { id: { in: studentIds } },
+        data: { classroomId: targetClass.id },
+      });
     });
 
     return NextResponse.json({

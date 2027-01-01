@@ -48,11 +48,13 @@ export default function StudentsPage() {
     classroomId: "",
   });
   const [statusMsg, setStatusMsg] = useState("");
+  const [userRole, setUserRole] = useState<string>("");
   const [arabicDrafts, setArabicDrafts] = useState<Record<string, string>>({});
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [targetClassId, setTargetClassId] = useState("");
   const [moving, setMoving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   function syncArabicDrafts(list: Student[]) {
     const map: Record<string, string> = {};
@@ -75,6 +77,13 @@ export default function StudentsPage() {
   }
 
   useEffect(() => {
+    fetch("/api/auth/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { user?: { role?: string } } | null) => {
+        if (d?.user?.role) setUserRole(d.user.role);
+      })
+      .catch(() => {});
+
     fetch("/api/classrooms")
       .then((r) => r.json())
       .then((d) => {
@@ -103,16 +112,20 @@ export default function StudentsPage() {
   }, []);
 
   function selectClassFilter(id: string) {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setFilterClass(id);
     setSelectedIds([]);
     const q = id ? `?classroomId=${id}` : "";
-    fetch(`/api/students${q}`)
+    fetch(`/api/students${q}`, { signal: controller.signal })
       .then((r) => r.json())
       .then((d) => {
         const sList: Student[] = d.students || [];
         setStudents(sList);
         syncArabicDrafts(sList);
-      });
+      })
+      .catch(() => {});
   }
 
   async function moveStudents(ids: string[], destinationClassId: string) {
@@ -163,6 +176,9 @@ export default function StudentsPage() {
         )
       );
       setStatusMsg(`Ejaan Arab "${st.fullNameLatin}" tersimpan.`);
+    } else {
+      setArabicDrafts((prev) => ({ ...prev, [st.id]: st.fullNameArabic }));
+      alert("Gagal menyimpan ejaan Arab santri.");
     }
   }
 
@@ -216,9 +232,14 @@ export default function StudentsPage() {
   async function handleDelete(st: Student) {
     if (!confirm(`Hapus santri ${st.fullNameLatin} beserta seluruh nilainya?`))
       return;
-    await fetch(`/api/students?id=${st.id}`, { method: "DELETE" });
-    setStatusMsg(`${st.fullNameLatin} dihapus.`);
-    loadAll(filterClass);
+    const res = await fetch(`/api/students?id=${st.id}`, { method: "DELETE" });
+    if (res.ok) {
+      setStatusMsg(`${st.fullNameLatin} dihapus.`);
+      loadAll(filterClass);
+    } else {
+      const err = await res.json().catch(() => ({}));
+      alert(err.error || "Gagal menghapus santri.");
+    }
   }
 
   function downloadTemplate() {
@@ -238,8 +259,13 @@ export default function StudentsPage() {
 
   async function handleImportExcel(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    const targetClass = filterClass || classrooms[0]?.id;
-    if (!file || !targetClass) return;
+    if (!file) return;
+    if (!filterClass) {
+      alert("Pilih salah satu kelas terlebih dahulu sebelum mengimpor Excel santri.");
+      if (fileRef.current) fileRef.current.value = "";
+      return;
+    }
+    const targetClass = filterClass;
     const buf = await file.arrayBuffer();
     const wb = XLSX.read(buf);
     const sheet = wb.Sheets[wb.SheetNames[0]];
@@ -252,7 +278,13 @@ export default function StudentsPage() {
     });
     const data = await res.json();
     if (res.ok) {
-      setStatusMsg(`${data.imported} santri berhasil diimpor dari Excel.`);
+      const skipNote =
+        data.skippedOtherClass > 0
+          ? ` (${data.skippedOtherClass} NIS milik kelas lain dilewati)`
+          : "";
+      setStatusMsg(
+        `${data.imported} santri berhasil diimpor dari Excel.${skipNote}`
+      );
       loadAll(filterClass);
     } else {
       alert(data.error || "Gagal import Excel");
@@ -274,9 +306,13 @@ export default function StudentsPage() {
       s.guardianName.toLowerCase().includes(search.toLowerCase())
   );
 
-  const canMoveClass = classrooms.length > 1;
+  const canMoveClass = userRole === "ADMIN" && classrooms.length > 1;
+  const visibleSelectedIds = selectedIds.filter((id) =>
+    filtered.some((s) => s.id === id)
+  );
   const allFilteredSelected =
-    filtered.length > 0 && filtered.every((s) => selectedIds.includes(s.id));
+    filtered.length > 0 &&
+    filtered.every((s) => visibleSelectedIds.includes(s.id));
 
   function toggleSelectAll() {
     if (allFilteredSelected) {
@@ -516,12 +552,12 @@ export default function StudentsPage() {
       </div>
 
       {/* Bulk Move Class Bar (when >= 1 student selected) */}
-      {canMoveClass && selectedIds.length > 0 && (
+      {canMoveClass && visibleSelectedIds.length > 0 && (
         <div className="card px-4 py-3 bg-emerald-50/70 border-emerald-200 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-sm text-emerald-950 font-medium">
             <ArrowRightLeft className="w-4 h-4 text-emerald-700" />
             <span>
-              <strong>{selectedIds.length}</strong> santri dipilih
+              <strong>{visibleSelectedIds.length}</strong> santri dipilih
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -545,10 +581,10 @@ export default function StudentsPage() {
                   classrooms.find((c) => c.id === targetClassId)?.name || "";
                 if (
                   confirm(
-                    `Pindahkan ${selectedIds.length} santri terpilih ke ${targetName}?`
+                    `Pindahkan ${visibleSelectedIds.length} santri terpilih ke ${targetName}?`
                   )
                 ) {
-                  moveStudents(selectedIds, targetClassId);
+                  moveStudents(visibleSelectedIds, targetClassId);
                 }
               }}
               className="btn-primary py-1.5 text-xs"

@@ -143,7 +143,8 @@ function integerToArabicWords(n: number): string {
   if (thousands > 0) {
     if (thousands === 1) parts.push("ألف");
     else if (thousands === 2) parts.push("ألفان");
-    else if (thousands <= 10) parts.push(`${ONES[thousands]} آلاف`);
+    else if (thousands <= 9) parts.push(`${ONES[thousands]} آلاف`);
+    else if (thousands === 10) parts.push("عشرة آلاف");
     else parts.push(`${integerToArabicWords(thousands)} ألف`);
   }
 

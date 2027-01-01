@@ -4,7 +4,7 @@ import { assertWaliClassroomAccess, requireApiAuth } from "@/lib/auth";
 import { getClassroomReportsData } from "@/lib/report-data";
 
 export async function GET(req: Request) {
-  const auth = await requireApiAuth(["ADMIN", "WALI_KELAS", "GURU_MAPEL"]);
+  const auth = await requireApiAuth(["ADMIN", "WALI_KELAS"]);
   if (auth.error) return auth.error;
 
   const { searchParams } = new URL(req.url);

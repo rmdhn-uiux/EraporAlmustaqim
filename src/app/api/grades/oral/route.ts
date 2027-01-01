@@ -35,19 +35,27 @@ export async function GET(req: Request) {
       ? { classroomId, teacherId: auth.user.id }
       : { classroomId };
 
-  const [students, components, grades] = await Promise.all([
+  const components = await prisma.oralComponent.findMany({
+    where: componentWhere,
+    orderBy: [{ groupOrder: "asc" }, { orderIndex: "asc" }],
+  });
+
+  if (auth.user.role === "GURU_MAPEL" && components.length === 0) {
+    return NextResponse.json(
+      { error: "Anda tidak mengampu komponen ujian lisan di kelas ini" },
+      { status: 403 }
+    );
+  }
+
+  const [students, grades] = await Promise.all([
     prisma.student.findMany({
       where: { classroomId, isActive: true },
       orderBy: { fullNameLatin: "asc" },
     }),
-    prisma.oralComponent.findMany({
-      where: componentWhere,
-      orderBy: [{ groupOrder: "asc" }, { orderIndex: "asc" }],
-    }),
     prisma.oralGrade.findMany({
       where: {
         academicYearId: year.id,
-        oralComponent: { classroomId },
+        oralComponentId: { in: components.map((c) => c.id) },
       },
     }),
   ]);
@@ -96,6 +104,64 @@ export async function POST(req: Request) {
         { error: "Tahun ajaran aktif tidak ditemukan" },
         { status: 404 }
       );
+    }
+
+    if (!Array.isArray(body.entries) || body.entries.length === 0) {
+      return NextResponse.json({ saved: 0 });
+    }
+
+    // Validasi kepemilikan komponen lisan & santri
+    const compIds = Array.from(
+      new Set(body.entries.map((e) => e.oralComponentId))
+    );
+    const studentIds = Array.from(new Set(body.entries.map((e) => e.studentId)));
+
+    const [comps, students] = await Promise.all([
+      prisma.oralComponent.findMany({
+        where: { id: { in: compIds } },
+        select: {
+          id: true,
+          classroomId: true,
+          teacherId: true,
+          classroom: { select: { waliKelasId: true } },
+        },
+      }),
+      prisma.student.findMany({
+        where: { id: { in: studentIds } },
+        select: { id: true, classroomId: true },
+      }),
+    ]);
+
+    const compMap = new Map(comps.map((c) => [c.id, c]));
+    const studentClassMap = new Map(students.map((s) => [s.id, s.classroomId]));
+
+    for (const e of body.entries) {
+      const comp = compMap.get(e.oralComponentId);
+      const stClassId = studentClassMap.get(e.studentId);
+      if (!comp || !stClassId || stClassId !== comp.classroomId) {
+        return NextResponse.json(
+          { error: "Data santri atau komponen lisan tidak cocok dengan kelasnya" },
+          { status: 400 }
+        );
+      }
+      if (
+        auth.user.role === "WALI_KELAS" &&
+        comp.classroom.waliKelasId !== auth.user.id
+      ) {
+        return NextResponse.json(
+          { error: "Anda hanya memiliki akses ke kelas yang Anda ampu" },
+          { status: 403 }
+        );
+      }
+      if (
+        auth.user.role === "GURU_MAPEL" &&
+        comp.teacherId !== auth.user.id
+      ) {
+        return NextResponse.json(
+          { error: "Anda tidak memiliki akses ke komponen ujian lisan ini" },
+          { status: 403 }
+        );
+      }
     }
 
     await prisma.$transaction(

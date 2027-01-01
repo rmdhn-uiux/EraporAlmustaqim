@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { CheckCircle2, Plus, Save, Trash2, X } from "lucide-react";
 import { parsePredicates, type PredicateRule } from "@/lib/arabic-utils";
 
@@ -45,7 +46,9 @@ interface AcademicYear {
 }
 
 export default function SettingsPage() {
+  const router = useRouter();
   const [setting, setSetting] = useState<Setting | null>(null);
+  const [loadError, setLoadError] = useState("");
   const [predicates, setPredicates] = useState<PredicateRule[]>(PRESET_SCALE_10);
   const [years, setYears] = useState<AcademicYear[]>([]);
   const [newYear, setNewYear] = useState({
@@ -55,15 +58,26 @@ export default function SettingsPage() {
     isActive: false,
   });
   const [savedMsg, setSavedMsg] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
 
   async function loadAll() {
-    const [sRes, yRes] = await Promise.all([
-      fetch("/api/settings").then((r) => r.json()),
-      fetch("/api/academic-years").then((r) => r.json()),
-    ]);
-    setSetting(sRes.setting);
-    setPredicates(parsePredicates(sRes.setting?.predicatesJson));
-    setYears(yRes.years || []);
+    try {
+      setLoadError("");
+      const [sRes, yRes] = await Promise.all([
+        fetch("/api/settings"),
+        fetch("/api/academic-years"),
+      ]);
+      if (!sRes.ok || !yRes.ok) {
+        setLoadError("Gagal memuat pengaturan pondok. Coba muat ulang halaman.");
+        return;
+      }
+      const [sData, yData] = await Promise.all([sRes.json(), yRes.json()]);
+      setSetting(sData.setting);
+      setPredicates(parsePredicates(sData.setting?.predicatesJson));
+      setYears(yData.years || []);
+    } catch {
+      setLoadError("Tidak dapat terhubung ke server.");
+    }
   }
 
   useEffect(() => {
@@ -74,40 +88,96 @@ export default function SettingsPage() {
     e.preventDefault();
     if (!setting) return;
     setSavedMsg("");
-    const res = await fetch("/api/settings", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ...setting,
-        predicatesJson: JSON.stringify(predicates),
-      }),
-    });
-    if (res.ok) setSavedMsg("Pengaturan pondok tersimpan.");
+    setErrorMsg("");
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...setting,
+          predicatesJson: JSON.stringify(predicates),
+        }),
+      });
+      if (res.ok) {
+        setSavedMsg("Pengaturan pondok tersimpan.");
+      } else {
+        const err = await res.json().catch(() => ({}));
+        setErrorMsg(err.error || "Gagal menyimpan pengaturan pondok.");
+      }
+    } catch {
+      setErrorMsg("Terjadi kesalahan koneksi saat menyimpan.");
+    }
   }
 
   async function addAcademicYear(e: React.FormEvent) {
     e.preventDefault();
-    await fetch("/api/academic-years", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(newYear),
-    });
-    loadAll();
+    setErrorMsg("");
+    try {
+      const res = await fetch("/api/academic-years", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newYear),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setErrorMsg(err.error || "Gagal menambah tahun ajaran.");
+        return;
+      }
+      setSavedMsg("Tahun ajaran baru ditambahkan.");
+      await loadAll();
+      if (newYear.isActive) router.refresh();
+    } catch {
+      setErrorMsg("Gagal menambah tahun ajaran.");
+    }
   }
 
   async function activateYear(y: AcademicYear) {
-    await fetch("/api/academic-years", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...y, isActive: true }),
-    });
-    loadAll();
+    setErrorMsg("");
+    try {
+      const res = await fetch("/api/academic-years", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...y, isActive: true }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setErrorMsg(err.error || "Gagal mengaktifkan tahun ajaran.");
+        return;
+      }
+      setSavedMsg(`Semester "${y.semesterLabel} (${y.yearLabel})" diaktifkan.`);
+      await loadAll();
+      router.refresh();
+    } catch {
+      setErrorMsg("Gagal mengaktifkan tahun ajaran.");
+    }
   }
 
   async function deleteYear(id: string) {
     if (!confirm("Hapus tahun ajaran ini?")) return;
-    await fetch(`/api/academic-years?id=${id}`, { method: "DELETE" });
-    loadAll();
+    setErrorMsg("");
+    try {
+      const res = await fetch(`/api/academic-years?id=${id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setErrorMsg(err.error || "Gagal menghapus tahun ajaran.");
+        return;
+      }
+      setSavedMsg("Tahun ajaran dihapus.");
+      await loadAll();
+      router.refresh();
+    } catch {
+      setErrorMsg("Gagal menghapus tahun ajaran.");
+    }
+  }
+
+  if (loadError) {
+    return (
+      <div className="p-6 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm">
+        {loadError}
+      </div>
+    );
   }
 
   if (!setting) {
@@ -123,6 +193,15 @@ export default function SettingsPage() {
           semester aktif.
         </p>
       </div>
+
+      {errorMsg && (
+        <div className="flex items-center justify-between gap-2 px-4 py-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-sm">
+          <span>{errorMsg}</span>
+          <button onClick={() => setErrorMsg("")}>
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {savedMsg && (
         <div className="flex items-center justify-between gap-2 px-4 py-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm">

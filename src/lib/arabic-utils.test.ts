@@ -21,6 +21,7 @@ describe("arabic-utils", () => {
 
   it("converts thousands and decimals to Arabic words", () => {
     expect(numberToArabicWords(2540)).toBe("ألفان وخمسمائة وأربعون");
+    expect(numberToArabicWords(10000)).toBe("عشرة آلاف");
     expect(numberToArabicWords(84.5)).toBe("أربعة وثمانون فاصلة خمسة");
     expect(numberToArabicWords(84.25)).toBe("أربعة وثمانون فاصلة خمسة وعشرون");
     expect(numberToArabicWords(84.05)).toBe("أربعة وثمانون فاصلة صفر خمسة");

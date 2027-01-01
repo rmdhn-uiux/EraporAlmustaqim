@@ -233,7 +233,7 @@ export default function ClassesPage() {
     const { user: createdUser } = await userRes.json();
 
     if (newWali.classroomId) {
-      await fetch("/api/classrooms", {
+      const assignRes = await fetch("/api/classrooms", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -241,6 +241,13 @@ export default function ClassesPage() {
           waliKelasId: createdUser.id,
         }),
       });
+      if (!assignRes.ok) {
+        setErrorMsg(
+          `Akun "${createdUser.fullName}" dibuat, tetapi gagal menugaskannya ke kelas.`
+        );
+        await loadClassrooms();
+        return;
+      }
     }
 
     const assigned = Boolean(newWali.classroomId);
@@ -281,20 +288,33 @@ export default function ClassesPage() {
       )
     )
       return;
-    await fetch(`/api/classrooms?id=${c.id}`, { method: "DELETE" });
-    if (selectedId === c.id) setSelectedId("");
+    const res = await fetch(`/api/classrooms?id=${c.id}`, { method: "DELETE" });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      setErrorMsg(err.error || `Gagal menghapus ${c.name}.`);
+      return;
+    }
+    const remaining = classrooms.filter((item) => item.id !== c.id);
+    if (selectedId === c.id) {
+      setSelectedId(remaining[0]?.id || "");
+    }
     notify(`${c.name} telah dihapus.`);
-    loadClassrooms();
+    await loadClassrooms();
   }
 
   async function addSubject(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedId) return;
-    await fetch(`/api/classrooms/${selectedId}/curriculum`, {
+    const res = await fetch(`/api/classrooms/${selectedId}/curriculum`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ type: "subject", ...newSubj }),
     });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      setErrorMsg(err.error || "Gagal menambah mata pelajaran.");
+      return;
+    }
     setNewSubj({ nameArabic: "", nameLatin: "" });
     loadCurriculum(selectedId);
     loadClassrooms();
@@ -303,11 +323,16 @@ export default function ClassesPage() {
   async function addOral(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedId) return;
-    await fetch(`/api/classrooms/${selectedId}/curriculum`, {
+    const res = await fetch(`/api/classrooms/${selectedId}/curriculum`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ type: "oral", ...newOral }),
     });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      setErrorMsg(err.error || "Gagal menambah komponen ujian lisan.");
+      return;
+    }
     setNewOral({ ...newOral, nameArabic: "" });
     loadCurriculum(selectedId);
     loadClassrooms();
@@ -339,21 +364,31 @@ export default function ClassesPage() {
             teacherId: teacherId || null,
           };
 
-    await fetch(`/api/classrooms/${selectedId}/curriculum`, {
+    const res = await fetch(`/api/classrooms/${selectedId}/curriculum`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      setErrorMsg(err.error || "Gagal memperbarui guru pengajar.");
+      return;
+    }
     notify(`Guru pengajar untuk ${item.nameArabic} diperbarui.`);
     loadCurriculum(selectedId);
   }
 
   async function deleteItem(type: "subject" | "oral", itemId: string) {
     if (!selectedId) return;
-    await fetch(
+    const res = await fetch(
       `/api/classrooms/${selectedId}/curriculum?type=${type}&itemId=${itemId}`,
       { method: "DELETE" }
     );
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      setErrorMsg(err.error || "Gagal menghapus item kurikulum.");
+      return;
+    }
     loadCurriculum(selectedId);
     loadClassrooms();
   }
@@ -364,11 +399,16 @@ export default function ClassesPage() {
       !confirm("Ganti kurikulum kelas ini dengan preset 29 mapel tulis & 12 lisan?")
     )
       return;
-    await fetch(`/api/classrooms/${selectedId}/curriculum`, {
+    const res = await fetch(`/api/classrooms/${selectedId}/curriculum`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "load-d2-preset" }),
     });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      setErrorMsg(err.error || "Gagal memuat kurikulum preset.");
+      return;
+    }
     notify("Kurikulum preset D2 (29 mapel) berhasil dimuat.");
     loadCurriculum(selectedId);
     loadClassrooms();
@@ -378,11 +418,16 @@ export default function ClassesPage() {
     if (!selectedId || !sourceClassroomId) return;
     if (!confirm("Salin kurikulum dari kelas tersebut dan timpa yang ada sekarang?"))
       return;
-    await fetch(`/api/classrooms/${selectedId}/curriculum`, {
+    const res = await fetch(`/api/classrooms/${selectedId}/curriculum`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "copy-from", sourceClassroomId }),
     });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      setErrorMsg(err.error || "Gagal menyalin kurikulum.");
+      return;
+    }
     notify("Kurikulum berhasil disalin.");
     loadCurriculum(selectedId);
     loadClassrooms();

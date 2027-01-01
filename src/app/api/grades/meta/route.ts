@@ -96,9 +96,35 @@ export async function POST(req: Request) {
       );
     }
 
+    if (!Array.isArray(body.entries) || body.entries.length === 0) {
+      return NextResponse.json({ saved: 0 });
+    }
+
+    if (auth.user.role === "WALI_KELAS") {
+      const studentIds = Array.from(
+        new Set(body.entries.map((e) => e.studentId))
+      );
+      const students = await prisma.student.findMany({
+        where: { id: { in: studentIds } },
+        select: { id: true, classroom: { select: { waliKelasId: true } } },
+      });
+      if (
+        students.length !== studentIds.length ||
+        students.some((s) => s.classroom.waliKelasId !== auth.user.id)
+      ) {
+        return NextResponse.json(
+          { error: "Anda hanya memiliki akses ke santri di kelas yang Anda ampu" },
+          { status: 403 }
+        );
+      }
+    }
+
     await prisma.$transaction(
-      body.entries.map((e) =>
-        prisma.studentReportMeta.upsert({
+      body.entries.map((e) => {
+        const sick = Math.max(0, Math.round(Number(e.sickDays) || 0));
+        const perm = Math.max(0, Math.round(Number(e.permissionDays) || 0));
+        const other = Math.max(0, Math.round(Number(e.otherDays) || 0));
+        return prisma.studentReportMeta.upsert({
           where: {
             studentId_academicYearId: {
               studentId: e.studentId,
@@ -106,9 +132,9 @@ export async function POST(req: Request) {
             },
           },
           update: {
-            sickDays: Math.max(0, Number(e.sickDays) || 0),
-            permissionDays: Math.max(0, Number(e.permissionDays) || 0),
-            otherDays: Math.max(0, Number(e.otherDays) || 0),
+            sickDays: sick,
+            permissionDays: perm,
+            otherDays: other,
             behavior: e.behavior || "",
             diligence: e.diligence || "",
             cleanliness: e.cleanliness || "",
@@ -116,15 +142,15 @@ export async function POST(req: Request) {
           create: {
             studentId: e.studentId,
             academicYearId: year.id,
-            sickDays: Math.max(0, Number(e.sickDays) || 0),
-            permissionDays: Math.max(0, Number(e.permissionDays) || 0),
-            otherDays: Math.max(0, Number(e.otherDays) || 0),
+            sickDays: sick,
+            permissionDays: perm,
+            otherDays: other,
             behavior: e.behavior || "",
             diligence: e.diligence || "",
             cleanliness: e.cleanliness || "",
           },
-        })
-      )
+        });
+      })
     );
 
     return NextResponse.json({ saved: body.entries.length });

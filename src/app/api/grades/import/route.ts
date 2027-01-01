@@ -3,7 +3,7 @@ import { assertWaliClassroomAccess, requireApiAuth } from "@/lib/auth";
 import { importClassGradesFromExcel } from "@/lib/excel-grades";
 
 export async function POST(req: Request) {
-  const auth = await requireApiAuth(["ADMIN", "WALI_KELAS", "GURU_MAPEL"]);
+  const auth = await requireApiAuth(["ADMIN", "WALI_KELAS"]);
   if (auth.error) return auth.error;
 
   try {

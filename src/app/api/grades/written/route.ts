@@ -20,6 +20,23 @@ export async function GET(req: Request) {
   const denied = await assertWaliClassroomAccess(auth.user, classroomId);
   if (denied) return denied;
 
+  const subject = await prisma.subject.findUnique({
+    where: { id: subjectId },
+    select: { classroomId: true, teacherId: true },
+  });
+  if (!subject || subject.classroomId !== classroomId) {
+    return NextResponse.json(
+      { error: "Mata pelajaran tidak ditemukan di kelas ini" },
+      { status: 404 }
+    );
+  }
+  if (auth.user.role === "GURU_MAPEL" && subject.teacherId !== auth.user.id) {
+    return NextResponse.json(
+      { error: "Anda tidak memiliki akses ke mata pelajaran ini" },
+      { status: 403 }
+    );
+  }
+
   const year = academicYearId
     ? await prisma.academicYear.findUnique({ where: { id: academicYearId } })
     : await prisma.academicYear.findFirst({ where: { isActive: true } });
@@ -104,12 +121,35 @@ export async function POST(req: Request) {
       );
     }
 
+    if (!Array.isArray(body.entries) || body.entries.length === 0) {
+      return NextResponse.json({ saved: 0 });
+    }
+
+    const entryStudentIds = Array.from(
+      new Set(body.entries.map((e) => e.studentId))
+    );
+    const validStudents = await prisma.student.findMany({
+      where: { id: { in: entryStudentIds }, classroomId: subj.classroomId },
+      select: { id: true },
+    });
+    if (validStudents.length !== entryStudentIds.length) {
+      return NextResponse.json(
+        { error: "Terdapat santri yang bukan anggota kelas mata pelajaran ini" },
+        { status: 400 }
+      );
+    }
+
     await prisma.$transaction(
       body.entries.map((e) => {
+        const isEmpty =
+          e.score === null ||
+          e.score === undefined ||
+          String(e.score).trim() === "";
+        const parsed = isEmpty ? NaN : Number(e.score);
         const clamped =
-          e.score === null || Number.isNaN(Number(e.score))
+          isEmpty || Number.isNaN(parsed)
             ? null
-            : Math.max(0, Math.min(100, Math.round(Number(e.score))));
+            : Math.max(0, Math.min(100, Math.round(parsed)));
         return prisma.writtenGrade.upsert({
           where: {
             studentId_subjectId_academicYearId: {

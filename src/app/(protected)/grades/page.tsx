@@ -89,9 +89,17 @@ export default function GradesPage() {
   const [saving, setSaving] = useState(false);
   const [importing, setImporting] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
   const [userRole, setUserRole] = useState<string>("ADMIN");
   const excelInputRef = useRef<HTMLInputElement>(null);
+
+  function confirmDiscardIfDirty(): boolean {
+    if (!dirty) return true;
+    return confirm("Ada perubahan nilai yang belum disimpan. Tetap berpindah?");
+  }
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -118,29 +126,39 @@ export default function GradesPage() {
 
   useEffect(() => {
     if (!classroomId) return;
-    setMessage("");
+    const controller = new AbortController();
+    setMessage(null);
     setDirty(false);
-    fetch(`/api/classrooms/${classroomId}/curriculum`)
+    fetch(`/api/classrooms/${classroomId}/curriculum`, {
+      signal: controller.signal,
+    })
       .then((r) => r.json())
       .then((d) => {
         const subjs = d.classroom?.subjects || [];
         setSubjects(subjs);
         if (subjs.length > 0) setSubjectId(subjs[0].id);
         else setSubjectId("");
-      });
+      })
+      .catch(() => {});
+    return () => controller.abort();
   }, [classroomId]);
 
   useEffect(() => {
     if (!classroomId) return;
+    const controller = new AbortController();
     setDirty(false);
     if (tab === "written" && subjectId) {
       fetch(
-        `/api/grades/written?classroomId=${classroomId}&subjectId=${subjectId}`
+        `/api/grades/written?classroomId=${classroomId}&subjectId=${subjectId}`,
+        { signal: controller.signal }
       )
         .then((r) => r.json())
-        .then((d) => setWrittenRows(d.rows || []));
+        .then((d) => setWrittenRows(d.rows || []))
+        .catch(() => {});
     } else if (tab === "oral") {
-      fetch(`/api/grades/oral?classroomId=${classroomId}`)
+      fetch(`/api/grades/oral?classroomId=${classroomId}`, {
+        signal: controller.signal,
+      })
         .then((r) => r.json())
         .then((d) => {
           const comps: OralComponent[] = d.components || [];
@@ -150,19 +168,24 @@ export default function GradesPage() {
             new Set(comps.map((c) => c.groupNameArabic))
           );
           if (groups.length > 0) setOralGroup(groups[0]);
-        });
+        })
+        .catch(() => {});
     } else if (tab === "meta" && userRole !== "GURU_MAPEL") {
-      fetch(`/api/grades/meta?classroomId=${classroomId}`)
+      fetch(`/api/grades/meta?classroomId=${classroomId}`, {
+        signal: controller.signal,
+      })
         .then((r) => r.json())
-        .then((d) => setMetaRows(d.rows || []));
+        .then((d) => setMetaRows(d.rows || []))
+        .catch(() => {});
     }
+    return () => controller.abort();
   }, [tab, classroomId, subjectId, userRole, reloadTick]);
 
   async function handleImportExcel(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file || !classroomId) return;
     setImporting(true);
-    setMessage("");
+    setMessage(null);
     try {
       const fd = new FormData();
       fd.append("file", file);
@@ -177,15 +200,22 @@ export default function GradesPage() {
           (data.writtenCleared || 0) + (data.oralCleared || 0);
         const clearedNote =
           clearedTotal > 0 ? `, ${clearedTotal} nilai kosong dihapus` : "";
-        setMessage(
-          `Import Excel berhasil (${data.matchedStudents} santri): ${data.writtenSaved} nilai tulis, ${data.oralSaved} nilai lisan, ${data.metaSaved} absensi tersimpan${clearedNote}.`
-        );
+        setMessage({
+          type: "success",
+          text: `Import Excel berhasil (${data.matchedStudents} santri): ${data.writtenSaved} nilai tulis, ${data.oralSaved} nilai lisan, ${data.metaSaved} absensi tersimpan${clearedNote}.`,
+        });
         setReloadTick((t) => t + 1);
       } else {
-        setMessage(data.error || "Gagal mengimpor file Excel.");
+        setMessage({
+          type: "error",
+          text: data.error || "Gagal mengimpor file Excel.",
+        });
       }
     } catch {
-      setMessage("Terjadi kesalahan saat mengunggah file Excel.");
+      setMessage({
+        type: "error",
+        text: "Terjadi kesalahan saat mengunggah file Excel.",
+      });
     } finally {
       setImporting(false);
       if (excelInputRef.current) excelInputRef.current.value = "";
@@ -193,7 +223,11 @@ export default function GradesPage() {
   }
 
   function fillEmptyWritten() {
-    const num = Math.max(0, Math.min(100, Math.round(Number(quickFillVal) || 80)));
+    const parsed = quickFillVal.trim() === "" ? NaN : Number(quickFillVal);
+    const num = Math.max(
+      0,
+      Math.min(100, Math.round(Number.isNaN(parsed) ? 80 : parsed))
+    );
     setWrittenRows((prev) =>
       prev.map((r) => (r.score === null ? { ...r, score: num } : r))
     );
@@ -202,73 +236,118 @@ export default function GradesPage() {
 
   async function saveWritten() {
     setSaving(true);
-    setMessage("");
-    const res = await fetch("/api/grades/written", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        subjectId,
-        entries: writtenRows.map((r) => ({
-          studentId: r.studentId,
-          score: r.score,
-        })),
-      }),
-    });
-    setSaving(false);
-    if (res.ok) {
-      setDirty(false);
-      setMessage("Nilai ujian tulis berhasil disimpan.");
-    } else {
-      const err = await res.json();
-      setMessage(err.error || "Gagal menyimpan nilai.");
+    setMessage(null);
+    try {
+      const res = await fetch("/api/grades/written", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          subjectId,
+          entries: writtenRows.map((r) => ({
+            studentId: r.studentId,
+            score: r.score,
+          })),
+        }),
+      });
+      if (res.ok) {
+        setDirty(false);
+        setMessage({
+          type: "success",
+          text: "Nilai ujian tulis berhasil disimpan.",
+        });
+      } else {
+        const err = await res.json().catch(() => ({}));
+        setMessage({
+          type: "error",
+          text: err.error || "Gagal menyimpan nilai.",
+        });
+      }
+    } catch {
+      setMessage({
+        type: "error",
+        text: "Gagal terhubung ke server saat menyimpan nilai.",
+      });
+    } finally {
+      setSaving(false);
     }
   }
 
   async function saveOral() {
     setSaving(true);
-    setMessage("");
-    const entries: Array<{
-      studentId: string;
-      oralComponentId: string;
-      scoreValue: string;
-    }> = [];
-    for (const row of oralRows) {
-      for (const comp of oralComponents) {
-        entries.push({
-          studentId: row.studentId,
-          oralComponentId: comp.id,
-          scoreValue: row.scores[comp.id] ?? "",
+    setMessage(null);
+    try {
+      const entries: Array<{
+        studentId: string;
+        oralComponentId: string;
+        scoreValue: string;
+      }> = [];
+      for (const row of oralRows) {
+        for (const comp of oralComponents) {
+          entries.push({
+            studentId: row.studentId,
+            oralComponentId: comp.id,
+            scoreValue: row.scores[comp.id] ?? "",
+          });
+        }
+      }
+      const res = await fetch("/api/grades/oral", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ entries }),
+      });
+      if (res.ok) {
+        setDirty(false);
+        setMessage({
+          type: "success",
+          text: "Nilai ujian lisan berhasil disimpan.",
+        });
+        setReloadTick((t) => t + 1);
+      } else {
+        const err = await res.json().catch(() => ({}));
+        setMessage({
+          type: "error",
+          text: err.error || "Gagal menyimpan nilai ujian lisan.",
         });
       }
-    }
-    const res = await fetch("/api/grades/oral", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ entries }),
-    });
-    setSaving(false);
-    if (res.ok) {
-      setDirty(false);
-      setMessage("Nilai ujian lisan berhasil disimpan.");
-    } else {
-      setMessage("Gagal menyimpan nilai ujian lisan.");
+    } catch {
+      setMessage({
+        type: "error",
+        text: "Gagal terhubung ke server saat menyimpan nilai lisan.",
+      });
+    } finally {
+      setSaving(false);
     }
   }
 
   async function saveMeta() {
     setSaving(true);
-    setMessage("");
-    const res = await fetch("/api/grades/meta", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ entries: metaRows }),
-    });
-    setSaving(false);
-    if (res.ok) {
-      setDirty(false);
-      setMessage("Absensi & kepribadian berhasil disimpan.");
-    } else {
-      setMessage("Gagal menyimpan data.");
+    setMessage(null);
+    try {
+      const res = await fetch("/api/grades/meta", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ entries: metaRows }),
+      });
+      if (res.ok) {
+        setDirty(false);
+        setMessage({
+          type: "success",
+          text: "Absensi & kepribadian berhasil disimpan.",
+        });
+      } else {
+        const err = await res.json().catch(() => ({}));
+        setMessage({
+          type: "error",
+          text: err.error || "Gagal menyimpan data absensi & kepribadian.",
+        });
+      }
+    } catch {
+      setMessage({
+        type: "error",
+        text: "Gagal terhubung ke server saat menyimpan data.",
+      });
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -307,7 +386,7 @@ export default function GradesPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {classroomId && (
+          {classroomId && userRole !== "GURU_MAPEL" && (
             <>
               <a
                 href={`/api/grades/template?classroomId=${classroomId}`}
@@ -334,10 +413,12 @@ export default function GradesPage() {
               </label>
             </>
           )}
-          <Link href="/reports" className="btn-secondary text-xs">
-            <ClipboardCheck className="w-4 h-4 text-emerald-700" />
-            Leger & Cetak →
-          </Link>
+          {userRole !== "GURU_MAPEL" && (
+            <Link href="/reports" className="btn-secondary text-xs">
+              <ClipboardCheck className="w-4 h-4 text-emerald-700" />
+              Leger & Cetak →
+            </Link>
+          )}
         </div>
       </div>
 
@@ -348,7 +429,11 @@ export default function GradesPage() {
           return (
             <button
               key={c.id}
-              onClick={() => setClassroomId(c.id)}
+              onClick={() => {
+                if (c.id !== classroomId && confirmDiscardIfDirty()) {
+                  setClassroomId(c.id);
+                }
+              }}
               className={`class-pill ${
                 active ? "class-pill-active" : "class-pill-inactive"
               }`}
@@ -492,12 +577,20 @@ export default function GradesPage() {
       </div>
 
       {message && (
-        <div className="flex items-center justify-between gap-2 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-medium animate-enter">
+        <div
+          className={`flex items-center justify-between gap-2 px-4 py-3 rounded-xl border text-sm font-medium animate-enter ${
+            message.type === "error"
+              ? "bg-rose-50 border-rose-200 text-rose-800"
+              : "bg-emerald-50 border-emerald-200 text-emerald-900"
+          }`}
+        >
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-700" />
-            <span>{message}</span>
+            {message.type === "success" && (
+              <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+            )}
+            <span>{message.text}</span>
           </div>
-          <button onClick={() => setMessage("")}>
+          <button onClick={() => setMessage(null)}>
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -512,11 +605,13 @@ export default function GradesPage() {
           <p className="text-sm text-slate-500">
             Tambahkan data santri terlebih dahulu sebelum mengisi nilai rapor.
           </p>
-          <div className="pt-2">
-            <Link href="/students" className="btn-primary">
-              Buka Data Santri →
-            </Link>
-          </div>
+          {userRole !== "GURU_MAPEL" && (
+            <div className="pt-2">
+              <Link href="/students" className="btn-primary">
+                Buka Data Santri →
+              </Link>
+            </div>
+          )}
         </div>
       ) : (
         <div className="card overflow-hidden">
@@ -766,9 +861,16 @@ export default function GradesPage() {
                             <input
                               type="number"
                               min={0}
+                              step={1}
                               value={row[field]}
+                              onKeyDown={(e) => {
+                                if (e.key === "." || e.key === "," || e.key === "-" || e.key === "e" || e.key === "E") {
+                                  e.preventDefault();
+                                }
+                              }}
                               onChange={(e) => {
-                                const val = Number(e.target.value) || 0;
+                                const raw = e.target.value.replace(/[^0-9]/g, "");
+                                const val = raw === "" ? 0 : parseInt(raw, 10);
                                 setDirty(true);
                                 setMetaRows((prev) =>
                                   prev.map((r) =>

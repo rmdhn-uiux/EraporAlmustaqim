@@ -50,7 +50,21 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(COOKIE_NAME)?.value;
   if (!token) return null;
-  return verifySessionToken(token);
+  const payload = await verifySessionToken(token);
+  if (!payload) return null;
+
+  const dbUser = await prisma.user.findUnique({
+    where: { id: payload.id },
+    select: { id: true, username: true, fullName: true, role: true },
+  });
+  if (!dbUser) return null;
+
+  return {
+    id: dbUser.id,
+    username: dbUser.username,
+    fullName: dbUser.fullName,
+    role: dbUser.role as UserRole,
+  };
 }
 
 export async function setSessionCookie(user: SessionUser) {

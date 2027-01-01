@@ -90,11 +90,37 @@ export default function UsersPage() {
     }
   }
 
-  function copyCredentials(u: UserItem) {
+  async function copyCredentials(u: UserItem) {
     const text = `Username: ${u.username}\nPassword: ${u.visiblePassword || "-"}`;
-    navigator.clipboard.writeText(text);
-    setCopiedId(u.id);
-    setTimeout(() => setCopiedId(null), 1800);
+    let ok = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      }
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+      } catch {
+        ok = false;
+      }
+    }
+    if (ok) {
+      setCopiedId(u.id);
+      setTimeout(() => setCopiedId(null), 1800);
+    } else {
+      alert("Gagal menyalin ke clipboard. Salin secara manual.");
+    }
   }
 
   return (

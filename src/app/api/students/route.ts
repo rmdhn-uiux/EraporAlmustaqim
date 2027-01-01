@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { assertWaliClassroomAccess, requireApiAuth } from "@/lib/auth";
+import { migrateStudentGradesToClassroom } from "@/lib/student-move";
 
 export async function GET(req: Request) {
   const auth = await requireApiAuth();
@@ -14,6 +15,13 @@ export async function GET(req: Request) {
 
   if (auth.user.role === "WALI_KELAS") {
     where.classroom = { waliKelasId: auth.user.id };
+  } else if (auth.user.role === "GURU_MAPEL") {
+    where.classroom = {
+      OR: [
+        { subjects: { some: { teacherId: auth.user.id } } },
+        { oralComponents: { some: { teacherId: auth.user.id } } },
+      ],
+    };
   }
 
   const students = await prisma.student.findMany({
@@ -61,19 +69,48 @@ export async function PUT(req: Request) {
 
   try {
     const body = await req.json();
-    const denied = await assertWaliClassroomAccess(auth.user, body.classroomId);
-    if (denied) return denied;
-
-    const student = await prisma.student.update({
+    const existing = await prisma.student.findUnique({
       where: { id: body.id },
-      data: {
-        nis: String(body.nis).trim(),
-        fullNameLatin: body.fullNameLatin.trim(),
-        fullNameArabic: (body.fullNameArabic || body.fullNameLatin).trim(),
-        gender: body.gender || "L",
-        guardianName: (body.guardianName || "").trim(),
-        classroomId: body.classroomId,
-      },
+      select: { id: true, classroomId: true },
+    });
+    if (!existing) {
+      return NextResponse.json(
+        { error: "Santri tidak ditemukan" },
+        { status: 404 }
+      );
+    }
+
+    const deniedSource = await assertWaliClassroomAccess(
+      auth.user,
+      existing.classroomId
+    );
+    if (deniedSource) return deniedSource;
+
+    const deniedTarget = await assertWaliClassroomAccess(
+      auth.user,
+      body.classroomId
+    );
+    if (deniedTarget) return deniedTarget;
+
+    const student = await prisma.$transaction(async (tx) => {
+      if (existing.classroomId !== body.classroomId) {
+        await migrateStudentGradesToClassroom(
+          tx,
+          [existing.id],
+          body.classroomId
+        );
+      }
+      return tx.student.update({
+        where: { id: body.id },
+        data: {
+          nis: String(body.nis).trim(),
+          fullNameLatin: body.fullNameLatin.trim(),
+          fullNameArabic: (body.fullNameArabic || body.fullNameLatin).trim(),
+          gender: body.gender || "L",
+          guardianName: (body.guardianName || "").trim(),
+          classroomId: body.classroomId,
+        },
+      });
     });
     return NextResponse.json({ student });
   } catch {

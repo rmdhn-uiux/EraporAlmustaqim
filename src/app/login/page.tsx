@@ -118,31 +118,33 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div className="mt-6 pt-4 border-t border-slate-100">
-          <p className="text-xs text-slate-400 mb-2 text-center">
-            Akun percobaan:
-          </p>
-          <div className="grid grid-cols-3 gap-1.5">
-            {DEMO_ACCOUNTS.map((acc) => (
-              <button
-                key={acc.username}
-                type="button"
-                onClick={() => {
-                  setUsername(acc.username);
-                  setPassword(acc.pass);
-                  setError("");
-                }}
-                className={`px-2 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
-                  username === acc.username
-                    ? "border-emerald-600 bg-emerald-50 text-emerald-800"
-                    : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                }`}
-              >
-                {acc.label}
-              </button>
-            ))}
+        {process.env.NODE_ENV === "development" && (
+          <div className="mt-6 pt-4 border-t border-slate-100">
+            <p className="text-xs text-slate-400 mb-2 text-center">
+              Akun percobaan:
+            </p>
+            <div className="grid grid-cols-3 gap-1.5">
+              {DEMO_ACCOUNTS.map((acc) => (
+                <button
+                  key={acc.username}
+                  type="button"
+                  onClick={() => {
+                    setUsername(acc.username);
+                    setPassword(acc.pass);
+                    setError("");
+                  }}
+                  className={`px-2 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
+                    username === acc.username
+                      ? "border-emerald-600 bg-emerald-50 text-emerald-800"
+                      : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                  }`}
+                >
+                  {acc.label}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

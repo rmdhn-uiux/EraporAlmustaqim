@@ -18,6 +18,14 @@ export default async function PrintStudentReportPage({
   const { studentId } = await params;
   const { academicYearId } = await searchParams;
 
+  if (user.role === "GURU_MAPEL") {
+    return (
+      <div className="p-8 text-center text-slate-600">
+        Akses ditolak: Cetak rapor hanya tersedia untuk Admin TU dan Wali Kelas.
+      </div>
+    );
+  }
+
   if (user.role === "WALI_KELAS") {
     const st = await prisma.student.findUnique({
       where: { id: studentId },

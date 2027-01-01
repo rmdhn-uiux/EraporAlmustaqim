@@ -83,15 +83,24 @@ export default function ReportsPage() {
 
   useEffect(() => {
     if (!classroomId || !academicYearId) return;
+    const controller = new AbortController();
     setLoading(true);
     fetch(
-      `/api/reports/leger?classroomId=${classroomId}&academicYearId=${academicYearId}`
+      `/api/reports/leger?classroomId=${classroomId}&academicYearId=${academicYearId}`,
+      { signal: controller.signal }
     )
-      .then((r) => r.json())
+      .then((r) => (r.ok ? r.json() : { leger: [] }))
       .then((d) => {
         setLeger(d.leger || []);
         setLoading(false);
+      })
+      .catch((err) => {
+        if (err?.name !== "AbortError") {
+          setLeger([]);
+          setLoading(false);
+        }
       });
+    return () => controller.abort();
   }, [classroomId, academicYearId]);
 
   const query = academicYearId ? `?academicYearId=${academicYearId}` : "";

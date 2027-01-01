@@ -27,10 +27,24 @@ export async function POST(req: Request) {
     if (denied) return denied;
 
     let imported = 0;
+    let skippedOtherClass = 0;
     for (const row of body.rows) {
       if (!row.nis || !row.fullNameLatin) continue;
+      const nis = String(row.nis).trim();
+
+      if (auth.user.role === "WALI_KELAS") {
+        const existing = await prisma.student.findUnique({
+          where: { nis },
+          select: { classroomId: true },
+        });
+        if (existing && existing.classroomId !== body.classroomId) {
+          skippedOtherClass++;
+          continue;
+        }
+      }
+
       await prisma.student.upsert({
-        where: { nis: String(row.nis).trim() },
+        where: { nis },
         update: {
           fullNameLatin: String(row.fullNameLatin).trim(),
           fullNameArabic: String(
@@ -41,7 +55,7 @@ export async function POST(req: Request) {
           classroomId: body.classroomId,
         },
         create: {
-          nis: String(row.nis).trim(),
+          nis,
           fullNameLatin: String(row.fullNameLatin).trim(),
           fullNameArabic: String(
             row.fullNameArabic || row.fullNameLatin
@@ -54,7 +68,7 @@ export async function POST(req: Request) {
       imported++;
     }
 
-    return NextResponse.json({ imported });
+    return NextResponse.json({ imported, skippedOtherClass });
   } catch {
     return NextResponse.json(
       { error: "Gagal mengimpor data santri" },

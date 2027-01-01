@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireApiAuth } from "@/lib/auth";
+import { assertWaliClassroomAccess, requireApiAuth } from "@/lib/auth";
 import {
   DEFAULT_D2_ORAL_COMPONENTS,
   DEFAULT_D2_WRITTEN_SUBJECTS,
@@ -14,6 +14,8 @@ export async function GET(
   if (auth.error) return auth.error;
 
   const { id } = await context.params;
+  const denied = await assertWaliClassroomAccess(auth.user, id);
+  if (denied) return denied;
 
   const subjectWhere =
     auth.user.role === "GURU_MAPEL" ? { teacherId: auth.user.id } : {};
@@ -49,6 +51,8 @@ export async function POST(
   if (auth.error) return auth.error;
 
   const { id } = await context.params;
+  const denied = await assertWaliClassroomAccess(auth.user, id);
+  if (denied) return denied;
   const body = await req.json();
 
   if (body.action === "load-d2-preset") {

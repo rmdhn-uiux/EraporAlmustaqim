@@ -362,6 +362,7 @@ export async function generateReportsPdfBuffer(
   const tmpDir = os.tmpdir();
   const htmlPath = path.join(tmpDir, `erapor-${stamp}.html`);
   const pdfPath = path.join(tmpDir, `erapor-${stamp}.pdf`);
+  const profileDir = path.join(tmpDir, `erapor-profile-${stamp}`);
 
   try {
     fs.writeFileSync(htmlPath, buildFullHtmlDocument(reports), "utf8");
@@ -373,6 +374,9 @@ export async function generateReportsPdfBuffer(
         "--headless=new",
         "--disable-gpu",
         "--no-sandbox",
+        "--no-first-run",
+        "--no-default-browser-check",
+        `--user-data-dir=${profileDir}`,
         "--no-pdf-header-footer",
         `--print-to-pdf=${pdfPath}`,
         fileUrl,
@@ -392,6 +396,13 @@ export async function generateReportsPdfBuffer(
     }
     try {
       if (fs.existsSync(pdfPath)) fs.unlinkSync(pdfPath);
+    } catch {
+      // ignore cleanup error
+    }
+    try {
+      if (fs.existsSync(profileDir)) {
+        fs.rmSync(profileDir, { recursive: true, force: true });
+      }
     } catch {
       // ignore cleanup error
     }

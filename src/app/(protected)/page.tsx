@@ -35,7 +35,11 @@ export default async function DashboardPage() {
       include: {
         waliKelas: { select: { fullName: true } },
         _count: {
-          select: { students: true, subjects: true, oralComponents: true },
+          select: {
+            students: { where: { isActive: true } },
+            subjects: true,
+            oralComponents: true,
+          },
         },
       },
       orderBy: { name: "asc" },
@@ -62,6 +66,8 @@ export default async function DashboardPage() {
 
   const assignedWaliCount = classrooms.filter((c) => c.waliKelas).length;
   const isAdmin = user?.role === "ADMIN";
+  const canAccessReports =
+    user?.role === "ADMIN" || user?.role === "WALI_KELAS";
 
   return (
     <div className="space-y-6">
@@ -79,10 +85,12 @@ export default async function DashboardPage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Link href="/reports" className="btn-secondary">
-            <FileSpreadsheet className="w-4 h-4" />
-            Leger & Cetak
-          </Link>
+          {canAccessReports && (
+            <Link href="/reports" className="btn-secondary">
+              <FileSpreadsheet className="w-4 h-4" />
+              Leger & Cetak
+            </Link>
+          )}
           <Link href="/grades" className="btn-primary">
             <ClipboardEdit className="w-4 h-4" />
             Input Nilai
@@ -151,12 +159,18 @@ export default async function DashboardPage() {
           <p className="text-2xl font-bold text-slate-900 mt-1">
             Word & PDF F4
           </p>
-          <Link
-            href="/reports"
-            className="inline-block text-xs font-medium text-emerald-700 hover:underline mt-2"
-          >
-            Buka halaman cetak →
-          </Link>
+          {canAccessReports ? (
+            <Link
+              href="/reports"
+              className="inline-block text-xs font-medium text-emerald-700 hover:underline mt-2"
+            >
+              Buka halaman cetak →
+            </Link>
+          ) : (
+            <span className="inline-block text-xs text-slate-400 mt-2">
+              Dikelola oleh Admin TU & Wali Kelas
+            </span>
+          )}
         </div>
       </div>
 
@@ -239,7 +253,7 @@ export default async function DashboardPage() {
                     >
                       Input Nilai
                     </Link>
-                    {c._count.students > 0 && (
+                    {canAccessReports && c._count.students > 0 && (
                       <>
                         <a
                           href={`/api/reports/pdf/class/${c.id}`}

@@ -183,7 +183,9 @@ export async function getStudentReportData(
 
   const calc = calculateGradeSummary(
     writtenItems.map((w) => w.score),
-    Array.from(oralMap.values()),
+    Array.from(oralGroupMap.values()).flatMap((g) =>
+      g.items.map((i) => i.scoreValue)
+    ),
     calculationMode,
     predicates
   );
