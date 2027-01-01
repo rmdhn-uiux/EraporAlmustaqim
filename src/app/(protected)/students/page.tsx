@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Download,
   Edit3,
+  FileSpreadsheet,
   Plus,
   Search,
   Trash2,
@@ -340,9 +341,29 @@ export default function StudentsPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {filterClass && (
+            <a
+              href={`/api/students/export?classroomId=${filterClass}`}
+              className="btn-secondary"
+              title="Download data santri kelas ini beserta nama Arabnya (.xlsx)"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
+              Download {classrooms.find((c) => c.id === filterClass)?.name || "Kelas"}
+            </a>
+          )}
+          {classrooms.length > 0 && (classrooms.length > 1 || !filterClass) && (
+            <a
+              href="/api/students/export"
+              className="btn-secondary"
+              title="Download data santri semua kelas beserta nama Arabnya (.xlsx)"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
+              Download Semua Kelas
+            </a>
+          )}
           <button onClick={downloadTemplate} className="btn-secondary">
             <Download className="w-4 h-4" />
-            Template Excel
+            Template Import
           </button>
           <label className="btn-secondary cursor-pointer">
             <Upload className="w-4 h-4" />
