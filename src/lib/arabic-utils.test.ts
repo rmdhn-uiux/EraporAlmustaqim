@@ -54,5 +54,13 @@ describe("arabic-utils", () => {
     expect(scale10.total).toBe(71);
     expect(scale10.average).toBe(7.9);
     expect(scale10.predicateArabic).toBe("جيد");
+
+    // Verifikasi seluruh 6 tingkat predikat (1-2 Rasib, 3-4 Dha'if, 5-6 Maqbul, 7 Jayyid, 8 Jayyid Jiddan, 9+ Mumtaz)
+    expect(calculateGradeSummary([2, 2], []).predicateArabic).toBe("راسب");
+    expect(calculateGradeSummary([3, 4], []).predicateArabic).toBe("ضعيف");
+    expect(calculateGradeSummary([5, 6], []).predicateArabic).toBe("مقبول");
+    expect(calculateGradeSummary([7, 7], []).predicateArabic).toBe("جيد");
+    expect(calculateGradeSummary([8, 8], []).predicateArabic).toBe("جيد جداً");
+    expect(calculateGradeSummary([9, 10], []).predicateArabic).toBe("ممتاز");
   });
 });

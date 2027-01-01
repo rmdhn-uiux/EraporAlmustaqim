@@ -5,10 +5,11 @@ export interface PredicateRule {
 }
 
 export const DEFAULT_PREDICATES: PredicateRule[] = [
-  { min: 90, labelArabic: "ممتاز", labelLatin: "Mumtaz" },
-  { min: 80, labelArabic: "جيد جداً", labelLatin: "Jayyid Jiddan" },
-  { min: 70, labelArabic: "جيد", labelLatin: "Jayyid" },
-  { min: 60, labelArabic: "مقبول", labelLatin: "Maqbul" },
+  { min: 9, labelArabic: "ممتاز", labelLatin: "Mumtaz" },
+  { min: 8, labelArabic: "جيد جداً", labelLatin: "Jayyid Jiddan" },
+  { min: 7, labelArabic: "جيد", labelLatin: "Jayyid" },
+  { min: 5, labelArabic: "مقبول", labelLatin: "Maqbul" },
+  { min: 3, labelArabic: "ضعيف", labelLatin: "Dha'if" },
   { min: 0, labelArabic: "راسب", labelLatin: "Rasib" },
 ];
 

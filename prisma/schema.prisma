@@ -20,7 +20,7 @@ model SchoolSetting {
   waliLabelArabic   String   @default("وليّ الأمر")
   digitStyle        String   @default("LATIN") // LATIN | ARABIC_EASTERN
   calculationMode   String   @default("WRITTEN_ONLY") // WRITTEN_ONLY | INCLUDE_ORAL
-  predicatesJson    String   @default("[{\"min\":90,\"labelArabic\":\"ممتاز\",\"labelLatin\":\"Mumtaz\"},{\"min\":80,\"labelArabic\":\"جيد جداً\",\"labelLatin\":\"Jayyid Jiddan\"},{\"min\":70,\"labelArabic\":\"جيد\",\"labelLatin\":\"Jayyid\"},{\"min\":60,\"labelArabic\":\"مقبول\",\"labelLatin\":\"Maqbul\"},{\"min\":0,\"labelArabic\":\"راسب\",\"labelLatin\":\"Rasib\"}]")
+  predicatesJson    String   @default("[{\"min\":9,\"labelArabic\":\"ممتاز\",\"labelLatin\":\"Mumtaz\"},{\"min\":8,\"labelArabic\":\"جيد جداً\",\"labelLatin\":\"Jayyid Jiddan\"},{\"min\":7,\"labelArabic\":\"جيد\",\"labelLatin\":\"Jayyid\"},{\"min\":5,\"labelArabic\":\"مقبول\",\"labelLatin\":\"Maqbul\"},{\"min\":3,\"labelArabic\":\"ضعيف\",\"labelLatin\":\"Dha'if\"},{\"min\":0,\"labelArabic\":\"راسب\",\"labelLatin\":\"Rasib\"}]")
   updatedAt         DateTime @updatedAt
 }
 

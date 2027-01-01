@@ -8,7 +8,8 @@ const PRESET_SCALE_10: PredicateRule[] = [
   { min: 9, labelArabic: "ممتاز", labelLatin: "Mumtaz" },
   { min: 8, labelArabic: "جيد جداً", labelLatin: "Jayyid Jiddan" },
   { min: 7, labelArabic: "جيد", labelLatin: "Jayyid" },
-  { min: 6, labelArabic: "مقبول", labelLatin: "Maqbul" },
+  { min: 5, labelArabic: "مقبول", labelLatin: "Maqbul" },
+  { min: 3, labelArabic: "ضعيف", labelLatin: "Dha'if" },
   { min: 0, labelArabic: "راسب", labelLatin: "Rasib" },
 ];
 
@@ -16,7 +17,8 @@ const PRESET_SCALE_100: PredicateRule[] = [
   { min: 90, labelArabic: "ممتاز", labelLatin: "Mumtaz" },
   { min: 80, labelArabic: "جيد جداً", labelLatin: "Jayyid Jiddan" },
   { min: 70, labelArabic: "جيد", labelLatin: "Jayyid" },
-  { min: 60, labelArabic: "مقبول", labelLatin: "Maqbul" },
+  { min: 50, labelArabic: "مقبول", labelLatin: "Maqbul" },
+  { min: 30, labelArabic: "ضعيف", labelLatin: "Dha'if" },
   { min: 0, labelArabic: "راسب", labelLatin: "Rasib" },
 ];
 
