@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import {
+  ArrowRightLeft,
   CheckCircle2,
   Download,
   Edit3,
@@ -48,6 +49,9 @@ export default function StudentsPage() {
   });
   const [statusMsg, setStatusMsg] = useState("");
   const [arabicDrafts, setArabicDrafts] = useState<Record<string, string>>({});
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [targetClassId, setTargetClassId] = useState("");
+  const [moving, setMoving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   function syncArabicDrafts(list: Student[]) {
@@ -87,13 +91,20 @@ export default function StudentsPage() {
               syncArabicDrafts(sList);
             });
         } else {
-          loadAll();
+          fetch("/api/students")
+            .then((r) => r.json())
+            .then((sd) => {
+              const sList: Student[] = sd.students || [];
+              setStudents(sList);
+              syncArabicDrafts(sList);
+            });
         }
       });
   }, []);
 
   function selectClassFilter(id: string) {
     setFilterClass(id);
+    setSelectedIds([]);
     const q = id ? `?classroomId=${id}` : "";
     fetch(`/api/students${q}`)
       .then((r) => r.json())
@@ -102,6 +113,31 @@ export default function StudentsPage() {
         setStudents(sList);
         syncArabicDrafts(sList);
       });
+  }
+
+  async function moveStudents(ids: string[], destinationClassId: string) {
+    if (ids.length === 0 || !destinationClassId) return;
+    setMoving(true);
+    const res = await fetch("/api/students/move", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        studentIds: ids,
+        targetClassroomId: destinationClassId,
+      }),
+    });
+    const data = await res.json();
+    setMoving(false);
+    if (res.ok) {
+      setSelectedIds([]);
+      setTargetClassId("");
+      setStatusMsg(
+        `${data.moved} santri berhasil dipindahkan ke ${data.targetClassName}.`
+      );
+      loadAll(filterClass);
+    } else {
+      alert(data.error || "Gagal memindahkan kelas santri.");
+    }
   }
 
   async function saveStudentArabicName(st: Student, nextArabic: string) {
@@ -237,6 +273,24 @@ export default function StudentsPage() {
       s.nis.includes(search) ||
       s.guardianName.toLowerCase().includes(search.toLowerCase())
   );
+
+  const canMoveClass = classrooms.length > 1;
+  const allFilteredSelected =
+    filtered.length > 0 && filtered.every((s) => selectedIds.includes(s.id));
+
+  function toggleSelectAll() {
+    if (allFilteredSelected) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(filtered.map((s) => s.id));
+    }
+  }
+
+  function toggleSelectOne(id: string) {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  }
 
   return (
     <div className="space-y-5">
@@ -461,12 +515,75 @@ export default function StudentsPage() {
         </div>
       </div>
 
+      {/* Bulk Move Class Bar (when >= 1 student selected) */}
+      {canMoveClass && selectedIds.length > 0 && (
+        <div className="card px-4 py-3 bg-emerald-50/70 border-emerald-200 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-sm text-emerald-950 font-medium">
+            <ArrowRightLeft className="w-4 h-4 text-emerald-700" />
+            <span>
+              <strong>{selectedIds.length}</strong> santri dipilih
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={targetClassId}
+              onChange={(e) => setTargetClassId(e.target.value)}
+              className="input-field w-auto min-w-[160px] py-1.5"
+            >
+              <option value="">Pilih kelas tujuan...</option>
+              {classrooms.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={!targetClassId || moving}
+              onClick={() => {
+                const targetName =
+                  classrooms.find((c) => c.id === targetClassId)?.name || "";
+                if (
+                  confirm(
+                    `Pindahkan ${selectedIds.length} santri terpilih ke ${targetName}?`
+                  )
+                ) {
+                  moveStudents(selectedIds, targetClassId);
+                }
+              }}
+              className="btn-primary py-1.5 text-xs"
+            >
+              <ArrowRightLeft className="w-3.5 h-3.5" />
+              {moving ? "Memindahkan..." : "Pindahkan Kelas"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedIds([])}
+              className="btn-secondary py-1.5 text-xs"
+            >
+              Batal
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Table */}
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs">
               <tr>
+                {canMoveClass && (
+                  <th className="px-3 py-3.5 text-center w-10">
+                    <input
+                      type="checkbox"
+                      aria-label="Pilih semua santri"
+                      checked={allFilteredSelected}
+                      onChange={toggleSelectAll}
+                      className="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+                    />
+                  </th>
+                )}
                 <th className="px-4 py-3.5 text-left font-semibold">Santri</th>
                 <th className="px-4 py-3.5 text-left font-semibold">
                   NIS / NISN
@@ -486,7 +603,7 @@ export default function StudentsPage() {
               {filtered.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={7}
+                    colSpan={canMoveClass ? 8 : 7}
                     className="px-4 py-12 text-center text-slate-400"
                   >
                     Tidak ada santri ditemukan.
@@ -500,12 +617,28 @@ export default function StudentsPage() {
                     .map((w) => w[0])
                     .join("")
                     .toUpperCase();
+                  const isChecked = selectedIds.includes(st.id);
 
                   return (
                     <tr
                       key={st.id}
-                      className="hover:bg-emerald-50/30 transition-colors"
+                      className={`transition-colors ${
+                        isChecked
+                          ? "bg-emerald-50/50"
+                          : "hover:bg-emerald-50/30"
+                      }`}
                     >
+                      {canMoveClass && (
+                        <td className="px-3 py-3 text-center">
+                          <input
+                            type="checkbox"
+                            aria-label={`Pilih ${st.fullNameLatin}`}
+                            checked={isChecked}
+                            onChange={() => toggleSelectOne(st.id)}
+                            className="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+                          />
+                        </td>
+                      )}
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold flex items-center justify-center shrink-0">
@@ -525,9 +658,30 @@ export default function StudentsPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-center whitespace-nowrap">
-                        <span className="inline-block px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold whitespace-nowrap">
-                          {st.classroom.name}
-                        </span>
+                        {canMoveClass ? (
+                          <select
+                            aria-label={`Pindahkan kelas ${st.fullNameLatin}`}
+                            value={st.classroomId}
+                            disabled={moving}
+                            onChange={(e) => {
+                              const nextId = e.target.value;
+                              if (nextId !== st.classroomId) {
+                                moveStudents([st.id], nextId);
+                              }
+                            }}
+                            className="rounded-lg border border-slate-200 bg-slate-50 hover:bg-white px-2 py-1 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-600"
+                          >
+                            {classrooms.map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {c.name}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <span className="inline-block px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold whitespace-nowrap">
+                            {st.classroom.name}
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-slate-600">
                         {st.guardianName || (
