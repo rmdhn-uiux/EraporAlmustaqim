@@ -1,4 +1,4 @@
-import { formatDigits } from "@/lib/arabic-utils";
+import { formatArabicClassLabel, formatDigits } from "@/lib/arabic-utils";
 import type { StudentReportData } from "@/lib/report-data";
 
 interface ReportSheetF4Props {
@@ -58,7 +58,7 @@ export function ReportSheetF4({ data }: ReportSheetF4Props) {
         <div className="col-span-4 flex gap-2">
           <span>الفصل :</span>
           <span>
-            {formatDigits(data.student.classroomArabicName, digitStyle)}
+            {formatArabicClassLabel(data.student.classroomArabicName, digitStyle)}
           </span>
         </div>
       </div>

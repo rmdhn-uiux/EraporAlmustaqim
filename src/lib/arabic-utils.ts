@@ -15,6 +15,54 @@ export const DEFAULT_PREDICATES: PredicateRule[] = [
 
 const EASTERN_DIGITS = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
 
+const ARABIC_ORDINALS: Record<number, string> = {
+  1: "الأوّل",
+  2: "الثاني",
+  3: "الثالث",
+  4: "الرابع",
+  5: "الخامس",
+  6: "السادس",
+  7: "السابع",
+  8: "الثامن",
+  9: "التاسع",
+  10: "العاشر",
+  11: "الحادي عشر",
+  12: "الثاني عشر",
+};
+
+/**
+ * Format label kelas pada identitas rapor (الفصل) dengan ejaan bilangan bertingkat Arab (العدد الترتيبي)
+ * Contoh: "١" / "1" / "Kelas 1" -> "١ (الأوّل)" atau "1 (الأوّل)"
+ */
+export function formatArabicClassLabel(
+  rawClassName: string,
+  digitStyle: string = "LATIN"
+): string {
+  const trimmed = rawClassName.trim();
+  if (!trimmed) return "";
+  // Jika sudah memiliki ejaan di dalam kurung, cukup format digitnya saja
+  if (trimmed.includes("(") && trimmed.includes(")")) {
+    return formatDigits(trimmed, digitStyle);
+  }
+
+  // Hilangkan awalan "Kelas " / "الفصل " jika ada agar tidak ganda dengan label "الفصل :"
+  const cleaned = trimmed.replace(/^(?:kelas|class|الفصل|فصل)\s+/i, "").trim() || trimmed;
+
+  // Konversi angka Arab-Timur ke digit Latin untuk mengekstrak nomor kelas
+  const normalized = cleaned.replace(/[٠-٩]/g, (d) =>
+    String("٠١٢٣٤٥٦٧٨٩".indexOf(d))
+  );
+  const match = normalized.match(/\b(\d{1,2})\b/);
+  if (match) {
+    const num = Number(match[1]);
+    const ordinal = ARABIC_ORDINALS[num];
+    if (ordinal) {
+      return `${formatDigits(cleaned, digitStyle)} (${ordinal})`;
+    }
+  }
+  return formatDigits(cleaned, digitStyle);
+}
+
 /**
  * Format angka sesuai preferensi pondok: LATIN (0-9) atau ARABIC_EASTERN (٠-٩)
  */

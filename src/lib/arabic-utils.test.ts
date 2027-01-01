@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   calculateGradeSummary,
+  formatArabicClassLabel,
   formatDigits,
   numberToArabicWords,
 } from "./arabic-utils";
@@ -62,5 +63,16 @@ describe("arabic-utils", () => {
     expect(calculateGradeSummary([7, 7], []).predicateArabic).toBe("جيد");
     expect(calculateGradeSummary([8, 8], []).predicateArabic).toBe("جيد جداً");
     expect(calculateGradeSummary([9, 10], []).predicateArabic).toBe("ممتاز");
+  });
+
+  it("formats class identity label with Arabic ordinal spelling", () => {
+    expect(formatArabicClassLabel("١", "ARABIC_EASTERN")).toBe("١ (الأوّل)");
+    expect(formatArabicClassLabel("٢", "ARABIC_EASTERN")).toBe("٢ (الثاني)");
+    expect(formatArabicClassLabel("٣", "ARABIC_EASTERN")).toBe("٣ (الثالث)");
+    expect(formatArabicClassLabel("٤", "ARABIC_EASTERN")).toBe("٤ (الرابع)");
+    expect(formatArabicClassLabel("٥", "ARABIC_EASTERN")).toBe("٥ (الخامس)");
+    expect(formatArabicClassLabel("٦", "ARABIC_EASTERN")).toBe("٦ (السادس)");
+    expect(formatArabicClassLabel("1", "LATIN")).toBe("1 (الأوّل)");
+    expect(formatArabicClassLabel("Kelas 3", "ARABIC_EASTERN")).toBe("٣ (الثالث)");
   });
 });

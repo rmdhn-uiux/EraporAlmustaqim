@@ -3,7 +3,7 @@ import os from "os";
 import path from "path";
 import { execFile } from "child_process";
 import { promisify } from "util";
-import { formatDigits } from "./arabic-utils";
+import { formatArabicClassLabel, formatDigits } from "./arabic-utils";
 import type { StudentReportData } from "./report-data";
 
 const execFileAsync = promisify(execFile);
@@ -142,7 +142,7 @@ function renderSheetHtml(data: StudentReportData, logoDataUri: string): string {
 
     <div class="identity">
       <div class="id-name"><span>الإسم الكامل :</span> <span>${escapeHtml(data.student.fullNameArabic)}</span></div>
-      <div class="id-class"><span>الفصل :</span> <span>${escapeHtml(formatDigits(data.student.classroomArabicName, digitStyle))}</span></div>
+      <div class="id-class"><span>الفصل :</span> <span>${escapeHtml(formatArabicClassLabel(data.student.classroomArabicName, digitStyle))}</span></div>
     </div>
 
     <div class="main-box">

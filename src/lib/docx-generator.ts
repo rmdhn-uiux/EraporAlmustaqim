@@ -16,7 +16,7 @@ import {
   VerticalAlign,
   WidthType,
 } from "docx";
-import { formatDigits } from "./arabic-utils";
+import { formatArabicClassLabel, formatDigits } from "./arabic-utils";
 import type { StudentReportData } from "./report-data";
 
 // F4 / Folio dimensions in twips (exact match to Rapot D2.docx: 210mm x 330mm)
@@ -240,7 +240,7 @@ export async function generateStudentReportDocx(
           cell(
             [
               arPara(
-                `الفصل  :  ${formatDigits(data.student.classroomArabicName, digitStyle)}`,
+                `الفصل  :  ${formatArabicClassLabel(data.student.classroomArabicName, digitStyle)}`,
                 {
                   bold: true,
                   size: 22,
