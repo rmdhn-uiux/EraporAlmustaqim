@@ -99,8 +99,14 @@ export async function POST(req: Request) {
     }
 
     await prisma.$transaction(
-      body.entries.map((e) =>
-        prisma.oralGrade.upsert({
+      body.entries.map((e) => {
+        const raw = String(e.scoreValue ?? "").trim();
+        const num = raw !== "" ? Number(raw.replace(",", ".")) : NaN;
+        const normalized =
+          !Number.isNaN(num) && Number.isFinite(num)
+            ? String(Math.max(0, Math.min(100, Math.round(num))))
+            : raw;
+        return prisma.oralGrade.upsert({
           where: {
             studentId_oralComponentId_academicYearId: {
               studentId: e.studentId,
@@ -108,15 +114,15 @@ export async function POST(req: Request) {
               academicYearId: year.id,
             },
           },
-          update: { scoreValue: String(e.scoreValue ?? "").trim() },
+          update: { scoreValue: normalized },
           create: {
             studentId: e.studentId,
             oralComponentId: e.oralComponentId,
             academicYearId: year.id,
-            scoreValue: String(e.scoreValue ?? "").trim(),
+            scoreValue: normalized,
           },
-        })
-      )
+        });
+      })
     );
 
     return NextResponse.json({ saved: body.entries.length });

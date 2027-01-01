@@ -707,10 +707,15 @@ export async function importClassGradesFromExcel(
           oralClearByComponent.set(oralComponentId, list);
           continue;
         }
+        const numCandidate = Number(raw.replace(",", "."));
+        const normalizedOral =
+          !Number.isNaN(numCandidate) && Number.isFinite(numCandidate)
+            ? String(Math.max(0, Math.min(100, Math.round(numCandidate))))
+            : raw;
         oralOps.push({
           studentId: st.id,
           oralComponentId,
-          scoreValue: raw,
+          scoreValue: normalizedOral,
         });
       }
     }
@@ -729,9 +734,18 @@ export async function importClassGradesFromExcel(
 
       metaOps.push({
         studentId: st.id,
-        sickDays: Math.max(0, Number(cellText(row.getCell(4).value)) || 0),
-        permissionDays: Math.max(0, Number(cellText(row.getCell(5).value)) || 0),
-        otherDays: Math.max(0, Number(cellText(row.getCell(6).value)) || 0),
+        sickDays: Math.max(
+          0,
+          Math.round(Number(cellText(row.getCell(4).value).replace(",", ".")) || 0)
+        ),
+        permissionDays: Math.max(
+          0,
+          Math.round(Number(cellText(row.getCell(5).value).replace(",", ".")) || 0)
+        ),
+        otherDays: Math.max(
+          0,
+          Math.round(Number(cellText(row.getCell(6).value).replace(",", ".")) || 0)
+        ),
         behavior: cellText(row.getCell(7).value) || "جيد",
         diligence: cellText(row.getCell(8).value) || "جيد",
         cleanliness: cellText(row.getCell(9).value) || "جيد",

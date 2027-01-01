@@ -152,17 +152,23 @@ export async function getStudentReportData(
       });
     }
     const rawVal = oralMap.get(comp.id) ?? "";
+    const parsedOral = rawVal.trim() !== "" ? Number(rawVal.replace(",", ".")) : NaN;
+    const cleanOral =
+      !Number.isNaN(parsedOral) && Number.isFinite(parsedOral)
+        ? String(Math.round(parsedOral))
+        : rawVal;
     oralGroupMap.get(comp.groupNameArabic)!.items.push({
       id: comp.id,
       nameArabic: comp.nameArabic,
-      scoreValue: rawVal,
-      scoreDisplay: formatDigits(rawVal, digitStyle),
+      scoreValue: cleanOral,
+      scoreDisplay: formatDigits(cleanOral, digitStyle),
     });
   }
 
   const writtenItems: WrittenItemReport[] = student.classroom.subjects.map(
     (subj, idx) => {
-      const score = writtenMap.get(subj.id) ?? null;
+      const rawScore = writtenMap.get(subj.id) ?? null;
+      const score = rawScore !== null ? Math.round(rawScore) : null;
       return {
         orderIndex: idx + 1,
         subjectId: subj.id,
