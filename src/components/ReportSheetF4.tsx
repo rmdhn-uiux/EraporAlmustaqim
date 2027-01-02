@@ -298,11 +298,13 @@ export function ReportSheetF4({ data }: ReportSheetF4Props) {
               <td className="w-[13%] border-b border-l border-black text-center px-1.5">
                 السلوك
               </td>
-              <td className="w-[12%] border-b border-l border-black px-1.5 text-right">
-                :
-              </td>
-              <td className="w-[12%] border-b border-black text-center font-bold px-1">
-                {data.meta.behavior}
+              <td className="w-[24%] border-b border-black px-1.5 font-bold">
+                <div className="flex items-center justify-between">
+                  <span className="font-normal">:</span>
+                  <span className="flex-1 text-center">
+                    {data.meta.behavior}
+                  </span>
+                </div>
               </td>
             </tr>
             <tr className="h-[26px]">
@@ -323,11 +325,13 @@ export function ReportSheetF4({ data }: ReportSheetF4Props) {
               <td className="border-b border-l border-black text-center px-1.5">
                 المواظبة
               </td>
-              <td className="border-b border-l border-black px-1.5 text-right">
-                :
-              </td>
-              <td className="border-b border-black text-center font-bold px-1">
-                {data.meta.diligence}
+              <td className="border-b border-black px-1.5 font-bold">
+                <div className="flex items-center justify-between">
+                  <span className="font-normal">:</span>
+                  <span className="flex-1 text-center">
+                    {data.meta.diligence}
+                  </span>
+                </div>
               </td>
             </tr>
             <tr className="h-[26px]">
@@ -344,9 +348,13 @@ export function ReportSheetF4({ data }: ReportSheetF4Props) {
               <td className="border-l border-black text-center px-1.5">
                 النظافة
               </td>
-              <td className="border-l border-black px-1.5 text-right">:</td>
-              <td className="text-center font-bold px-1">
-                {data.meta.cleanliness}
+              <td className="px-1.5 font-bold">
+                <div className="flex items-center justify-between">
+                  <span className="font-normal">:</span>
+                  <span className="flex-1 text-center">
+                    {data.meta.cleanliness}
+                  </span>
+                </div>
               </td>
             </tr>
           </tbody>

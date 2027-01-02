@@ -545,13 +545,12 @@ export async function generateStudentReportDocx(
     rows: writtenRows,
   });
 
-  // 5. BLOK KEHADIRAN & KEPRIBADIAN (8 kolom sejajar dengan tabel Ujian Tulis)
+  // 5. BLOK KEHADIRAN & KEPRIBADIAN (sejajar dengan tabel Ujian Tulis; kolom nilai kepribadian di-merge)
   const metaLabelW = Math.floor((wNo + wSubj) / 2); // ~1366
   const metaKeyW = wNo + wSubj - metaLabelW; // ~1367
   const metaCol3R = Math.floor((rightHalfW - wNo - wSubj) / 2); // ~1250
   const metaCol4R = rightHalfW - wNo - wSubj - metaCol3R; // ~1250
-  const metaCol3L = Math.floor((leftHalfW - wNo - wSubj) / 2); // ~1250
-  const metaCol4L = leftHalfW - wNo - wSubj - metaCol3L; // ~1251
+  const metaValL = leftHalfW - wNo - wSubj; // ~2501 (merged 2 kolom nilai kepribadian)
 
   const metaTable = new Table({
     visuallyRightToLeft: true,
@@ -581,12 +580,16 @@ export async function generateStudentReportDocx(
             rowSpan: 3,
           }),
           cell([arPara("السلوك", { size: 18 })], { width: metaKeyW }),
-          cell([arPara(":", { size: 18, align: AlignmentType.RIGHT })], {
-            width: metaCol3L,
-          }),
-          cell([arPara(data.meta.behavior, { bold: true, size: 18 })], {
-            width: metaCol4L,
-          }),
+          cell(
+            [
+              arPara(`:  ${data.meta.behavior}`, {
+                bold: true,
+                size: 18,
+                align: AlignmentType.RIGHT,
+              }),
+            ],
+            { width: metaValL }
+          ),
         ],
       }),
       new TableRow({
@@ -604,12 +607,16 @@ export async function generateStudentReportDocx(
           ),
           cell([arPara("أيّام", { size: 18 })], { width: metaCol4R }),
           cell([arPara("المواظبة", { size: 18 })], { width: metaKeyW }),
-          cell([arPara(":", { size: 18, align: AlignmentType.RIGHT })], {
-            width: metaCol3L,
-          }),
-          cell([arPara(data.meta.diligence, { bold: true, size: 18 })], {
-            width: metaCol4L,
-          }),
+          cell(
+            [
+              arPara(`:  ${data.meta.diligence}`, {
+                bold: true,
+                size: 18,
+                align: AlignmentType.RIGHT,
+              }),
+            ],
+            { width: metaValL }
+          ),
         ],
       }),
       new TableRow({
@@ -627,12 +634,16 @@ export async function generateStudentReportDocx(
           ),
           cell([arPara("أيّام", { size: 18 })], { width: metaCol4R }),
           cell([arPara("النظافة", { size: 18 })], { width: metaKeyW }),
-          cell([arPara(":", { size: 18, align: AlignmentType.RIGHT })], {
-            width: metaCol3L,
-          }),
-          cell([arPara(data.meta.cleanliness, { bold: true, size: 18 })], {
-            width: metaCol4L,
-          }),
+          cell(
+            [
+              arPara(`:  ${data.meta.cleanliness}`, {
+                bold: true,
+                size: 18,
+                align: AlignmentType.RIGHT,
+              }),
+            ],
+            { width: metaValL }
+          ),
         ],
       }),
     ],

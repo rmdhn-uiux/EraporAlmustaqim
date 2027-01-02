@@ -179,24 +179,21 @@ function renderSheetHtml(data: StudentReportData, logoDataUri: string): string {
             <td style="width:12%" class="c-center">أيّام</td>
             <td rowspan="3" style="width:13%" class="c-center bold no-bb">تقييم الشخصيّة</td>
             <td style="width:13%" class="c-center">السلوك</td>
-            <td style="width:12%" class="c-right">:</td>
-            <td style="width:12%" class="c-center bold no-bl">${escapeHtml(data.meta.behavior)}</td>
+            <td style="width:24%" class="no-bl"><div class="colon-cell"><span>:</span><span class="colon-val bold">${escapeHtml(data.meta.behavior)}</span></div></td>
           </tr>
           <tr>
             <td class="c-center">الإستئذان</td>
             <td><div class="colon-cell"><span>:</span><span class="colon-val bold">${escapeHtml(data.meta.permissionDaysDisplay)}</span></div></td>
             <td class="c-center">أيّام</td>
             <td class="c-center">المواظبة</td>
-            <td class="c-right">:</td>
-            <td class="c-center bold no-bl">${escapeHtml(data.meta.diligence)}</td>
+            <td class="no-bl"><div class="colon-cell"><span>:</span><span class="colon-val bold">${escapeHtml(data.meta.diligence)}</span></div></td>
           </tr>
           <tr>
             <td class="c-center no-bb">الآخر</td>
             <td class="no-bb"><div class="colon-cell"><span>:</span><span class="colon-val bold">${escapeHtml(data.meta.otherDaysDisplay)}</span></div></td>
             <td class="c-center no-bb">أيّام</td>
             <td class="c-center no-bb">النظافة</td>
-            <td class="c-right no-bb">:</td>
-            <td class="c-center bold no-bb no-bl">${escapeHtml(data.meta.cleanliness)}</td>
+            <td class="no-bb no-bl"><div class="colon-cell"><span>:</span><span class="colon-val bold">${escapeHtml(data.meta.cleanliness)}</span></div></td>
           </tr>
         </tbody>
       </table>
