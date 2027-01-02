@@ -2,7 +2,9 @@ import crypto from "crypto";
 
 function getKey(): Buffer {
   const secret =
-    process.env.JWT_SECRET || "al-mustaqim-erapor-secret-key-2026";
+    process.env.PASSWORD_ENC_KEY ||
+    process.env.JWT_SECRET ||
+    "al-mustaqim-erapor-secret-key-2026";
   return crypto.createHash("sha256").update(secret).digest();
 }
 

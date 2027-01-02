@@ -28,6 +28,7 @@ openssl rand -hex 32
 nano .env
 ```
 Pastikan `JWT_SECRET` diisi hasil acak di atas. Jika belum pakai domain HTTPS, biarkan `COOKIE_SECURE="false"`.
+> **Penting:** Biarkan `PASSWORD_ENC_KEY` sesuai kunci PC lokal (default `al-mustaqim-erapor-secret-key-2026` jika `.env` lokal belum pernah diganti) agar password 6 Wali Kelas dari `dev.db` tetap bisa dibaca Admin TU di menu `/users`.
 
 ## 4. Salin Database Data Santri dari PC Lokal ke VPS
 Dari **PowerShell di PC Windows ini**, unggah file `prisma/dev.db` (berisi 143 santri, 6 wali kelas, dan seluruh nilai) ke folder `data/` di VPS:
@@ -56,15 +57,15 @@ rapor.almustaqim.sch.id {
 EOF
 sudo systemctl reload caddy
 ```
-Setelah HTTPS aktif, ubah `COOKIE_SECURE="true"` di `.env`, lalu restart container:
+Setelah HTTPS aktif, ubah `COOKIE_SECURE="true"` di `.env`, lalu opsional ubah port di `docker-compose.yml` menjadi `"127.0.0.1:3000:3000"` agar trafik wajib lewat HTTPS Caddy, lalu restart container:
 ```bash
 docker compose up -d
 ```
 
 ## 7. Backup Harian Database Otomatis
-Tambahkan cron job di VPS (`crontab -e`) untuk backup harian ke `~/backups`:
+Instal `sqlite3` di VPS (`sudo apt install -y sqlite3`), lalu tambahkan cron job (`crontab -e`) menggunakan perintah `.backup` agar aman dari korup saat database sedang dipakai:
 ```cron
-0 2 * * * mkdir -p $HOME/backups && cp $HOME/EraporAlmustaqim/data/dev.db $HOME/backups/dev-$(date +\%F).db
+0 2 * * * mkdir -p $HOME/backups && sqlite3 $HOME/EraporAlmustaqim/data/dev.db ".backup '$HOME/backups/dev-$(date +\%F).db'"
 ```
 
 ## 8. Cara Update Aplikasi di Masa Depan
