@@ -8,6 +8,7 @@ prisma/dev.db-journal
 .env.local
 *.log
 database/
+data/
 sample-rapot-verified.docx
 Template_Nilai_*.xlsx
 tsconfig.tsbuildinfo

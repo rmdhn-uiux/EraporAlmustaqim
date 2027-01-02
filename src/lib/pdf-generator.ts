@@ -10,6 +10,10 @@ const execFileAsync = promisify(execFile);
 
 const BROWSER_CANDIDATES = [
   process.env.PDF_BROWSER_PATH,
+  "/usr/bin/chromium",
+  "/usr/bin/chromium-browser",
+  "/usr/bin/google-chrome",
+  "/usr/bin/google-chrome-stable",
   "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
   "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
@@ -370,6 +374,7 @@ export async function generateReportsPdfBuffer(
       [
         "--headless=new",
         "--disable-gpu",
+        "--disable-dev-shm-usage",
         "--no-sandbox",
         "--no-first-run",
         "--no-default-browser-check",

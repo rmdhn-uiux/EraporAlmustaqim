@@ -1,0 +1,16 @@
+services:
+  erapor:
+    build: .
+    container_name: erapor-almustaqim
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=file:/app/data/dev.db
+      - PDF_BROWSER_PATH=/usr/bin/chromium
+    volumes:
+      - ./data:/app/data
+    shm_size: "256m"
